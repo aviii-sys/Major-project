@@ -11,3 +11,6 @@
 [14:00:48] === stability, fold 3
 [14:17:43] saved fold3_S0_s0: best epoch 38 val 2.7884 in 1015.3s (40 epochs, 118004 params)
 [14:23:37] saved fold3_S1_s0: best epoch 7 val 3.3129 in 353.7s (14 epochs, 118132 params)
+[19:57:49] === stability, fold 1
+[19:57:49] === stability, fold 2
+[19:57:49] === stability, fold 3

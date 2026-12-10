@@ -161,7 +161,14 @@
       "what": "H1: stage-only hybrid Transformer+LSTM (Transformer on 24 h, LSTM on the last 6 h) on the six Phase 1D folds, 4 bounded stability settings chosen on validation only, 3 seeds, single-branch ablations; compared with matched GRU 24 h, ridge, damped trend, XGBoost, LSTM",
       "where": "`reports/hybrid_h1/` (stability, runs with SHA-256 manifest, tables, figures, `decision.json`), report `reports/HYBRID_H1_REPORT.md`, code `src/flashflood/hybrid.py`, `scripts/run_hybrid_h1.py`, `scripts/eval_hybrid_h1.py`",
       "protocol": "`docs/HYBRID_H1_PROTOCOL.md` (fixed before training)",
-      "status": "STOPPED 2026-11-23 at the project owner's request after 10 of 24 stability runs (folds 1-2 complete, fold 3 partly); NO setting selected, NO main runs, NO evaluation, NO result; resumable (`scripts/run_hybrid_h1.py --stage stability`, then select, main, ablate; `scripts/eval_hybrid_h1.py` is validated on a throwaway run). Exploratory when completed."
+      "status": "STOPPED 2026-11-23 at the project owner's request after 10 of 24 stability runs (folds 1-2 complete, fold 3 partly); resumed 2026-12-10 and stopped again about five minutes later at the owner's request with no new run completed (still 10 of 24); NO setting selected, NO main runs, NO evaluation, NO result; resumable (`scripts/run_hybrid_h1.py --stage stability`, then select, main, ablate; `scripts/eval_hybrid_h1.py` is validated on a throwaway run). Exploratory when completed."
+    },
+    {
+      "id": "E24",
+      "what": "SIDE EXPERIMENT, not part of the USGS 08167500 flash-flood study: hybrid Transformer+LSTM (features as tokens) on the owner-supplied tabular flood-probability CSVs in archive/ (no time axis); baselines mean, sum-only linear, OLS, XGBoost, MLP; ablations Transformer-only, LSTM-only, hybrid with permuted column order; 3 seeds",
+      "where": "`reports/tabular_flood/` (baselines, deep runs, tables, figures, `decision.json`, `test_predictions_hybrid.csv`), report `reports/TABULAR_FLOOD_REPORT.md`, code `src/flashflood/tabular_data.py`, `src/flashflood/tabular_hybrid.py`, `scripts/run_tabular_baselines.py`, `scripts/run_tabular_deep.py`, `scripts/eval_tabular_flood.py`, `scripts/run_tabular_xgb_posthoc.py`",
+      "protocol": "`docs/TABULAR_FLOOD_PROTOCOL.md` (fixed before fitting)",
+      "status": "done 2026-12-10, exploratory: holdout R2 hybrid 0.866 vs OLS 0.847 (-6.4% RMSE, material) and XGBoost 0.843; but not distinguishable from Transformer-only or from the permuted-column control, small (<1%) over MLP; on flood.csv every deep model (hybrid worst, R2 0.907) is worse than linear (0.932). Says nothing about the river project."
     }
   ]
 }
