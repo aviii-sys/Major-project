@@ -43,8 +43,8 @@ def fit_xgb(x, y, depth, x_val=None, y_val=None, n_estimators=600, seed=0, w=Non
     return m.fit(x, y, sample_weight=w), n_estimators
 
 
-def fit_logit(x, y, c=0.1):
-    return make_pipeline(StandardScaler(), LogisticRegression(C=c, max_iter=300)).fit(x, y)
+def fit_logit(x, y, c=0.1, *, class_weight=None):
+    return make_pipeline(StandardScaler(), LogisticRegression(C=c, max_iter=300, class_weight=class_weight)).fit(x, y)
 
 
 def fit_xgb_clf(x, y, depth=3, spw=1.0, x_val=None, y_val=None, n_estimators=400, seed=0):

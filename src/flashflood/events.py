@@ -83,23 +83,29 @@ def alarm_episodes(state: np.ndarray) -> tuple:
     return runs_idx(state)
 
 
-def match(events: pd.DataFrame, a0: np.ndarray, a1: np.ndarray, h_steps: int, tol_steps: int = 4) -> tuple:
-    """Return (per-event DataFrame with status/lead_h, n_alarm_episodes, n_false_alarm_episodes)."""
+def match(events: pd.DataFrame, a0: np.ndarray, a1: np.ndarray, h_steps: int, tol_steps: int = 4,
+          *, include_alarm_start: bool = False) -> tuple:
+    """Return per-event status/lead, episode counts and optionally the first matched issue index."""
     ep_matched = np.zeros(len(a0), bool)
     rows = []
+    alarm_starts = []
     for e in events.itertuples():
         lo, hi = e.i0 - tol_steps, e.i1 + tol_steps
         ov = (a0 + h_steps <= hi) & (a1 + h_steps >= lo)
         ep_matched |= ov
         if not ov.any():
             rows.append(("miss", np.nan))
+            alarm_starts.append(None)
             continue
-        early = ov & (a0 < e.i0)
-        if early.any():
-            rows.append(("early", (e.i0 - a0[early].min()) * STEP_H))
+        first = int(a0[ov].min())
+        alarm_starts.append(first)
+        if first < e.i0:
+            rows.append(("early", (e.i0 - first) * STEP_H))
         else:
             rows.append(("late", np.nan))
     out = events.copy()
     out["status"] = [r[0] for r in rows]
     out["lead_h"] = [r[1] for r in rows]
+    if include_alarm_start:
+        out["alarm_start_i"] = pd.array(alarm_starts, dtype="Int64")
     return out, int(len(a0)), int((~ep_matched).sum())
