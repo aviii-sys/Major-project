@@ -201,6 +201,39 @@ radar=data/raw/mrms_radar
 
 All 138 requested frames were archived and every screened issue time had usable radar in both zones. The largest available 15-minute basin average by cutoff was effectively 0 mm on July 24 and 0.69 mm on November 5. The paired controls had higher peaks in every zone, so neither storm passed the screen and the matched Ridge models were left as fitted in the hourly study. The strongest November hourly frame covered 03:00–04:00 UTC, before the 15-minute audit's 04:30 UTC lookback start. This two-storm result applies to the tested three-hour lookback and two basin averages.
 
+### Ridge comparison with accumulated rainfall
+
+Compare local-stage Ridge H, local stage with the latest one-hour radar frame, and local stage with 1-, 3-, and 6-hour rainfall in each drainage zone. The longer totals end at the same hour as the one-hour input and sum consecutive, non-overlapping hourly accumulations. That endpoint can be up to 75 minutes old. Every constituent frame must have arrived by the issue time and have usable zone coverage. A missing hour leaves the total missing for that zone. The existing feature pipeline supplies missingness indicators and all models issue and score on the same rows. The coverage table requires at least 80% usable radar in both zones at each duration in each partition.
+
+Use the August and October 2021 samples and the May–June and July 2024 windows for training. Use November 2024 for validation and the four later June/July 2025–2026 windows for held-out scoring, including the intervening rainy and quiet hours within each window. These blocks were inspected in earlier studies, so the result is retrospective. Stage receipt times are simulated at 15 minutes when missing. For re-uploaded radar, the same 15-minute assumption applies to training only, and a reconstructed total uses consecutive reconstructed frames. Validation and test use archive radar timestamps.
+
+```sh
+.venv/bin/python scripts/run_upstream_ridge.py \
+  --local data/raw/upstream_warning_pilot --local-and-radar-only \
+  --fold-spec experiments/radar_history_folds.csv --simulated-delay-minutes 15 \
+  --training-window 2021-08-01T06:00Z/2021-08-05T20:45Z \
+  --training-window 2021-10-12T06:00Z/2021-10-15T20:45Z \
+  --training-window 2024-05-29T06:00Z/2024-06-05T20:45Z \
+  --training-window 2024-07-20T06:00Z/2024-07-29T20:45Z \
+  --radar-rainfall data/raw/mrms_radar/hourly_local_radar_coverage.csv \
+  --radar-history --radar-training-backfill-delay-minutes 15 --calibrate-ridge-warning \
+  --out data/processed/radar_history_comparison
+```
+
+This reuses the stage and radar downloads from the preceding studies. Use `calibrated_event_leads.csv` for target-aligned lead, with 30 additional minutes measured against the local-stage model on events both models detect. Use `calibrated_warning_summary.csv` to check the corresponding misses and confirmed false alarms over the same exposure. Report newly detected events separately. Also check `event_leads.csv` and `warning_summary.csv` for the common fixed threshold of 4 ft in 3 hours, and `forecast_metrics.csv` for stage RMSE at all four horizons.
+
+The run covered four rapid-rise events and 1,870 scorable warning issue times, including 404 with at least 1 mm of one-hour rainfall in either zone and an observed rise below 4 ft at the target. At the fixed threshold, all three models matched all four events at or after onset and recorded zero confirmed false alarms. No model gained 30 additional minutes. Validation selected the no-alarm option for both radar variants because none of their candidate thresholds produced a target-aligned early hit. Pooled 3 h stage RMSE was 2.812 ft for local stage and 2.803 ft with rainfall history. This difference is descriptive and the warning result applies to the four selected retrospective events.
+
+### Earlier rapid-rise alerts
+
+Run the accumulated-rainfall comparison above with `--allow-lower-ridge-thresholds --onset-warning` in place of `--calibrate-ridge-warning` and use `--out data/processed/early_warning_threshold_comparison`. The comparison includes the fixed local-stage Ridge H rule, the same Ridge forecasts with validation-selected thresholds, and class-weighted logistic models that score whether the observed rapid rise will begin within the next hour. The observed event definition stays at a rise of at least 4 ft in 3 hours.
+
+The Ridge sweep adds candidate predicted rises from 1 to 3.5 ft in steps of 0.5 ft. It also calibrates a local-stage rule so the experiment can distinguish gains from changing the threshold from gains due to rainfall inputs. Both warning approaches choose thresholds on validation under the fixed Ridge model's budget for confirmed false-alarm episodes. For onset training, the four quarter-hours before the start of an event are positive and the issue-through-target observation window must be complete. At replay time forecast scores use the inputs available at issuance. Credit for an onset warning requires its own forecast window to contain the event start. The false-alarm counts use the existing episode matching rule across all methods.
+
+At the validation-selected 2 ft threshold, the Ridge model with rainfall history gained 30 and 60 minutes on the two 2026 events and added one confirmed false-alarm episode across the four test windows. The calibrated local-stage Ridge also gained 30 minutes or more on those two events and added two false alarms. The local-stage onset classifier gained 45 and 60 minutes and added three false alarms. All three identified the June 2025 event 45 minutes ahead, where fixed Ridge lacked a target-aligned alert. None of these configurations matched the fixed baseline's zero confirmed false alarms over the 1,870 shared scorable issue times.
+
+Read `calibrated_event_leads.csv` and `onset_warning_event_leads.csv` for target-aligned results. The corresponding summary files report the held-out false alarms, and the calibration files record the validation choices. The same 2024 development periods and four later, previously reviewed test windows support an exploratory comparison.
+
 ## Reproduction order (each experiment script is resumable)
 Data: `scripts/fetch_meta.py`, `fetch_usgs.py --start 2007-10-02`, `fetch_openmeteo.py --dataset precip`, `fetch_ghcnd.py`, `build_gauge_rain.py`, `audit_phase0.py`.
 Experiments: `run_phase1a.py` (and `--legacy --out reports/phase1a_original_strict`), `run_phase1b.py`, `run_phase1c_dl.py` then `eval_phase1c.py`, `run_phase1d_cv.py --stage dl` then `--stage classical` then `eval_phase1d.py`, `run_phase1e_window.py` then `eval_phase1e.py`, then `PYTHONPATH=src python scripts/run_onset_timing.py` (onset timing, saved predictions only) `PYTHONPATH=src python scripts/build_replay_dashboard.py` (replay dashboard) and `PYTHONPATH=src python scripts/build_evaluation_dashboard.py` (faculty dashboard).

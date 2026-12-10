@@ -66,6 +66,25 @@ def test_local_radar_only_comparison_leaves_upstream_out_of_both_rules(historica
     assert "ridge_rain_target_aligned_extra_lead_minutes" in result.event_leads
 
 
+def test_rain_history_adds_one_matched_model_and_keeps_both_baselines(historical_fixture):
+    local, upstream, spec = historical_fixture
+    weather = local.iloc[::4][["observation_time", "available_time"]].assign(**{
+        col: upstream.stage_ft.iloc[::4] - 4.0 for col in RAIN_COLUMNS
+    })
+    base = upstream_ridge.run_comparison(local, {}, spec, radar_observations=weather)
+    result = upstream_ridge.run_comparison(
+        local, {}, spec, radar_observations=weather, radar_history=True, calibrate_ridge_warning=True,
+    )
+
+    assert set(result.forecast_metrics.model) == {"ridge_local", "ridge_rain", "ridge_rain_history"}
+    assert result.forecast_metrics.groupby("horizon").forecasts_scored.nunique().eq(1).all()
+    assert result.forecasts.ridge_rain_history_stage_ft.notna().all()
+    pd.testing.assert_frame_equal(base.forecasts, result.forecasts[base.forecasts.columns])
+    assert result.rain_coverage.radar_6h_coverage.ge(0.8).all()
+    assert "ridge_rain_history_target_aligned_gained_30_minutes" in result.calibrated_event_leads
+    assert result.calibrated_warning_summary.model.eq("ridge_rain_history").any()
+
+
 def test_radar_comparison_rejects_insufficient_training_coverage(historical_fixture):
     local, upstream, spec = historical_fixture
     weather = upstream.iloc[600::4][["observation_time", "available_time"]].assign(**dict.fromkeys(RAIN_COLUMNS, 0.0))
@@ -155,6 +174,45 @@ def test_direct_warning_calibration_and_scores_ignore_held_out_outcomes(historic
     pd.testing.assert_frame_equal(original.forecasts.loc[at_issue, columns], changed.forecasts.loc[at_issue, columns])
 
 
+def test_onset_warning_issues_before_outcomes_arrive_and_compares_against_fixed_ridge(historical_fixture):
+    local, upstream, spec = historical_fixture
+    original = upstream_ridge.run_comparison(
+        local, {"08167000": upstream}, spec, onset_warning=True, lower_ridge_thresholds=True,
+    )
+    target = local.observation_time.iloc[694]
+    changed = upstream_ridge.run_comparison(
+        local[local.observation_time.ne(target)], {"08167000": upstream}, spec,
+        onset_warning=True, lower_ridge_thresholds=True,
+    )
+
+    pd.testing.assert_frame_equal(original.head_calibration, changed.head_calibration)
+    pd.testing.assert_frame_equal(original.ridge_threshold_calibration, changed.ridge_threshold_calibration)
+    at_issue = original.forecasts.target_time.eq(target) & original.forecasts.horizon.eq("1h")
+    columns = ["logit_onset_local_score", "logit_onset_upstream_score", "logit_onset_local_alarm"]
+    assert changed.forecasts.loc[at_issue, "observed_target_stage_ft"].isna().all()
+    assert original.forecasts.loc[at_issue, columns[:2]].notna().all().all()
+    pd.testing.assert_frame_equal(original.forecasts.loc[at_issue, columns], changed.forecasts.loc[at_issue, columns])
+    assert set(original.head_warning_summary.model) == {"ridge_local", "logit_onset_local", "logit_onset_upstream"}
+    assert "logit_onset_upstream_target_aligned_gained_30_minutes" in original.head_event_leads
+    assert "ridge_local_calibrated_target_aligned_gained_30_minutes" in original.calibrated_event_leads
+    warnings = original.forecasts[original.forecasts.horizon.eq("1h")]
+    pd.testing.assert_series_equal(
+        warnings.ridge_local_calibrated_stage_ft, warnings.ridge_local_stage_ft, check_names=False,
+    )
+
+
+def test_onset_labels_cover_only_the_hour_before_crossing_and_exclude_unknown_outcomes():
+    index = pd.date_range("2000-01-01", periods=64, freq=data.STEP, tz="UTC")
+    stage = pd.Series(2.0, index=index)
+    stage.iloc[32:44] = 8.0
+    stage.iloc[29] = np.nan
+
+    labels, observed = upstream_ridge._onset_labels(stage)
+    assert np.flatnonzero(labels).tolist() == [28, 29, 30, 31]
+    assert np.flatnonzero(labels & observed).tolist() == [30, 31]
+    assert not observed[-1]
+
+
 def test_warning_threshold_respects_false_alarm_budget():
     index = pd.date_range("2000-01-01", periods=192, freq=data.STEP, tz="UTC")
     stage = pd.Series(2.0, index=index)
@@ -170,6 +228,22 @@ def test_warning_threshold_respects_false_alarm_budget():
     assert choice["threshold"] == 0.8
     assert choice["false_alarm_episodes"] == 0
     assert choice["hits_with_lead_ge_30min"] == 1
+
+
+def test_onset_calibration_requires_a_real_crossing_within_the_flagged_hour():
+    index = pd.date_range("2000-01-01", periods=192, freq=data.STEP, tz="UTC")
+    stage = pd.Series(2.0, index=index)
+    stage.iloc[100:112] = 8.0
+    val = np.arange(len(index)) >= 16
+    scores = np.zeros(val.sum())
+    scores[[40 - 16, 92 - 16, 97 - 16]] = [0.6, 0.95, 0.8]
+
+    choice = upstream_ridge._select_warning_threshold(
+        scores, stage, events.rapid_rise_events(stage, 4.0), np.ones(val.sum(), dtype=bool), val, cap=0, onset=True,
+    )
+    assert choice["threshold"] == 0.8
+    assert choice["valid_onset_hits_ge_30min"] == 1
+    assert choice["false_alarm_episodes"] == 0
 
 
 def test_ridge_threshold_keeps_target_aligned_warning_and_rejects_false_alarm():
@@ -189,6 +263,25 @@ def test_ridge_threshold_keeps_target_aligned_warning_and_rejects_false_alarm():
     chosen = next(row for row in rows if row["model"] == "ridge_rain" and row["selected"])
     assert chosen["false_alarm_cap"] == chosen["false_alarm_episodes"] == 0
     assert chosen["valid_target_hits_ge_30min"] == 1
+
+
+def test_lower_ridge_threshold_keeps_the_observed_event_definition_and_false_alarm_cap():
+    index = pd.date_range("2000-01-01", periods=160, freq=data.STEP, tz="UTC")
+    stage = pd.Series(2.0, index=index)
+    stage.iloc[100:112] = 8.0
+    val = np.arange(len(index)) >= 16
+    local = np.zeros(val.sum())
+    challenger = local.copy()
+    challenger[[40 - 16, 97 - 16]] = [2.8, 3.2]
+
+    thresholds, rows = upstream_ridge._calibrate_ridge_thresholds(
+        {"ridge_local": local, "ridge_rain": challenger}, stage, np.ones(val.sum(), dtype=bool), val,
+        lower_thresholds=True,
+    )
+    assert thresholds == {"ridge_local": 4.0, "ridge_rain": 3.0}
+    chosen = next(row for row in rows if row["model"] == "ridge_rain" and row["selected"])
+    assert chosen["valid_target_hits_ge_30min"] == 1
+    assert chosen["false_alarm_cap"] == chosen["false_alarm_episodes"] == 0
 
 
 def test_ridge_alarm_calibration_is_independent_of_held_out_stage(historical_fixture):

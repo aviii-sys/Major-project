@@ -7,7 +7,7 @@ import pandas as pd
 
 from . import data, events, folds, leadtime, models
 from .observation_replay import DEFAULT_STALE_AFTER_MINUTES, STATION, ordered_observations
-from .radar_rainfall import RAIN_COLUMNS, rain_features_for_folds
+from .radar_rainfall import RAIN_COLUMNS, RAIN_HISTORY_COLUMNS, RAIN_HISTORY_HOURS, RAIN_ZONES, rain_features_for_folds
 
 UPSTREAM_STATIONS = ("08165300", "08165500", "08166000", "08166140", "08166200", "08166250", "08167000")
 FOLD_TIMES = ("train_start", "train_end", "val_start", "val_end", "test_start", "test_end")
@@ -23,6 +23,7 @@ MATCH_TOLERANCE_STEPS = 4
 USGS_MISSING_STAGE_FT = -999999.0
 WARNING_THRESHOLDS = (*(value / 100 for value in range(5, 100, 5)), np.inf)
 RIDGE_RISE_THRESHOLDS_FT = (RISE_FT, 4.5, 5.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, np.inf)
+LOWER_RIDGE_RISE_THRESHOLDS_FT = (1.0, 1.5, 2.0, 2.5, 3.0, 3.5, *RIDGE_RISE_THRESHOLDS_FT)
 
 
 @dataclass
@@ -168,26 +169,34 @@ def _score_warning(raw: np.ndarray, stage: pd.Series, observed_events: pd.DataFr
 
 
 def _select_warning_threshold(scores: np.ndarray, stage: pd.Series, observed_events: pd.DataFrame,
-                              available: np.ndarray, validation: np.ndarray, cap: int) -> dict:
+                              available: np.ndarray, validation: np.ndarray, cap: int, *, onset: bool = False) -> dict:
     """Select a threshold from validation only, under the same false-alarm cap for both heads."""
     best_key = None
     for threshold in WARNING_THRESHOLDS:
         raw = available & (scores >= threshold)
-        _, summary = _score_warning(raw, stage, observed_events, available, validation)
+        matched, summary = _score_warning(raw, stage, observed_events, available, validation)
         false = summary["false_alarm_episodes"]
-        if false <= cap:
+        if false > cap or (onset and summary["unscorable_unmatched_episodes"]):
+            continue
+        if onset:
+            aligned = _target_aligned_alarm_times(raw, stage, matched, validation, onset=True)
+            lead = (pd.to_datetime(matched.t0, utc=True) - aligned) / pd.Timedelta(minutes=1)
+            summary["valid_onset_hits"] = int(lead.gt(0).sum())
+            summary["valid_onset_hits_ge_30min"] = int(lead.ge(30).sum())
+            key = (summary["valid_onset_hits_ge_30min"], summary["valid_onset_hits"], -false, threshold)
+        else:
             key = (summary["hits_with_lead_ge_30min"], summary["early_hits"], -false, threshold)
-            if best_key is None or key > best_key:
-                best_key = key
-                chosen = {"threshold": threshold, "false_alarm_cap": cap, **summary}
+        if best_key is None or key > best_key:
+            best_key = key
+            chosen = {"threshold": threshold, "false_alarm_cap": cap, **summary}
     # The infinite threshold emits zero alarms and is always feasible.
     return chosen
 
 
 def _direct_warning_scores(
-    features: np.ndarray, train_rise: np.ndarray, fit_rows: np.ndarray, predict_rows: np.ndarray,
+    features: np.ndarray, labels: np.ndarray, fit_rows: np.ndarray, predict_rows: np.ndarray,
 ) -> np.ndarray:
-    labels = train_rise[fit_rows] >= RISE_FT
+    labels = labels[fit_rows]
     if not labels.any() or labels.all():
         raise ValueError("The direct warning head needs both rapid-rise and ordinary training rows")
     classifier = models.fit_logit(features[fit_rows], labels, c=1.0, class_weight="balanced")
@@ -197,24 +206,44 @@ def _direct_warning_scores(
 
 
 def _target_aligned_alarm_times(raw: np.ndarray, stage: pd.Series, matched: pd.DataFrame,
-                                issue_block: np.ndarray) -> pd.DatetimeIndex:
-    """Find the first raw flag whose own target meets the observed rise criterion."""
+                                issue_block: np.ndarray, *, onset: bool = False) -> pd.DatetimeIndex:
+    """Find the first raw flag that verifies against its forecast target."""
     issues = np.flatnonzero(issue_block)[raw]
     targets = issues + data.HORIZONS[WARNING_HORIZON]
     inside = targets < len(stage)
     issues, targets = issues[inside], targets[inside]
-    observed_rise = events.rise_series(stage, RISE_HOURS).ge(RISE_FT).to_numpy()[targets]
-    observed = targets[observed_rise]
-    issued = issues[observed_rise]
+    if onset:
+        complete = _complete_onset_windows(stage)[issues]
+        targets, issues = targets[complete], issues[complete]
+    else:
+        observed_rise = events.rise_series(stage, RISE_HOURS).ge(RISE_FT).to_numpy()[targets]
+        targets, issues = targets[observed_rise], issues[observed_rise]
     times = []
     for event in matched.itertuples():
-        candidates = issued[(observed >= event.i0) & (observed <= event.i1)]
+        inside = (issues < event.i0) if onset else (targets <= event.i1)
+        candidates = issues[(targets >= event.i0) & inside]
         times.append(stage.index[candidates[0]] if len(candidates) else pd.NaT)
     return pd.DatetimeIndex(times, tz="UTC")
 
 
+def _complete_onset_windows(stage: pd.Series) -> np.ndarray:
+    steps = data.HORIZONS[WARNING_HORIZON]
+    observed = events.rise_series(stage, RISE_HOURS).notna()
+    return observed.rolling(steps + 1).sum().shift(-steps).eq(steps + 1).to_numpy()
+
+
+def _onset_labels(stage: pd.Series) -> tuple[np.ndarray, np.ndarray]:
+    """Label the four issue times before an event when the next hour is observable."""
+    steps = data.HORIZONS[WARNING_HORIZON]
+    labels = np.zeros(len(stage), dtype=bool)
+    for start in events.rapid_rise_events(stage, RISE_FT).i0:
+        labels[max(0, start - steps):start] = True
+    return labels, _complete_onset_windows(stage)
+
+
 def _calibrate_ridge_thresholds(
     rises: dict[str, np.ndarray], stage: pd.Series, available: np.ndarray, validation: np.ndarray,
+    *, lower_thresholds: bool = False,
 ) -> tuple[dict[str, float], list[dict]]:
     """Use only validation warnings to select thresholds under a common episode budget."""
     observed = events.rapid_rise_events(stage, RISE_FT)
@@ -224,8 +253,9 @@ def _calibrate_ridge_thresholds(
     cap = baseline["false_alarm_episodes"]
     thresholds = {}
     diagnostics = []
+    grid = LOWER_RIDGE_RISE_THRESHOLDS_FT if lower_thresholds else RIDGE_RISE_THRESHOLDS_FT
     for model, scores in rises.items():
-        candidates = (RISE_FT,) if model == "ridge_local" else RIDGE_RISE_THRESHOLDS_FT
+        candidates = (RISE_FT,) if model == "ridge_local" else grid
         rows = []
         for threshold in candidates:
             raw = available & (scores >= threshold)
@@ -238,10 +268,13 @@ def _calibrate_ridge_thresholds(
                 "valid_target_hits_ge_30min": int(lead.ge(30).sum()),
                 "within_cap": counts["false_alarm_episodes"] <= cap and counts["unscorable_unmatched_episodes"] == 0,
             })
+            if lower_thresholds:
+                rows[-1]["valid_target_hits"] = int(lead.notna().sum())
         # The fixed local-stage rule sets the cap. Infinity is always available to challengers.
         selected = rows[0] if model == "ridge_local" else max(
             (row for row in rows if row["within_cap"]),
             key=lambda row: (row["valid_target_hits_ge_30min"], row["valid_target_early_hits"],
+                             row["valid_target_hits"] if lower_thresholds else 0,
                              -row["false_alarm_episodes"], row["threshold_ft"]),
         )
         thresholds[model] = selected["threshold_ft"]
@@ -252,11 +285,13 @@ def _calibrate_ridge_thresholds(
 def _warning_comparison(
     predictions: pd.DataFrame, stage: pd.Series, observed_events: pd.DataFrame, test: np.ndarray, fold,
     *, direct: bool = False, radar: bool = False, rise_thresholds: dict[str, float] | None = None,
-    model_names: tuple[str, ...] | None = None,
+    model_names: tuple[str, ...] | None = None, onset_models: tuple[str, ...] = (),
+    target_alignment: bool = False,
 ) -> tuple[pd.DataFrame, list[dict]]:
     """Match issued alarms against observed events, and count unmatched episodes with known outcomes."""
     index = stage.index
     available = predictions.alarm_input_available.to_numpy()
+    aligned_warnings = radar or bool(onset_models) or target_alignment
     paired = pd.DataFrame()
     summary = []
     if model_names is not None:
@@ -283,24 +318,27 @@ def _warning_comparison(
         paired[f"{model}_alarm_time"] = alarm_times.array
         paired[f"{model}_status"] = matched.status
         paired[f"{model}_lead_minutes"] = (paired.event_start - paired[f"{model}_alarm_time"]) / pd.Timedelta(minutes=1)
-        if radar:
-            target_aligned = _target_aligned_alarm_times(raw, stage, matched, test)
+        if aligned_warnings:
+            target_aligned = _target_aligned_alarm_times(raw, stage, matched, test, onset=model in onset_models)
             paired[f"{model}_target_aligned_alarm_time"] = target_aligned
             aligned_lead = (paired.event_start - target_aligned) / pd.Timedelta(minutes=1)
             paired[f"{model}_target_aligned_lead_minutes"] = aligned_lead
             counts["target_aligned_hits_with_lead_ge_30min"] = int(aligned_lead.ge(30).sum())
         summary.append({"fold": fold, "model": model, "horizon": WARNING_HORIZON, **counts})
     for model in names[1:]:
-        prefix = f"{model}_" if radar else ""
+        prefix = f"{model}_" if aligned_warnings else ""
         extra = paired[f"{model}_lead_minutes"] - paired[f"{local_name}_lead_minutes"]
         paired[f"{prefix}extra_lead_minutes"] = extra
         paired[f"{prefix}gained_30_minutes"] = paired[f"{model}_status"].eq("early") & extra.ge(30)
         paired[f"{prefix}newly_detected"] = paired[f"{local_name}_status"].eq("miss") & paired[f"{model}_status"].ne("miss")
-        if radar:
+        if aligned_warnings:
             valid_lead = paired[f"{model}_target_aligned_lead_minutes"]
-            valid_extra = valid_lead - paired[f"{local_name}_target_aligned_lead_minutes"]
+            baseline_lead = paired[f"{local_name}_target_aligned_lead_minutes"]
+            valid_extra = valid_lead - baseline_lead
             paired[f"{model}_target_aligned_extra_lead_minutes"] = valid_extra
             paired[f"{model}_target_aligned_gained_30_minutes"] = valid_lead.gt(0) & valid_extra.ge(30)
+            if onset_models or target_alignment:
+                paired[f"{model}_target_aligned_newly_detected"] = valid_lead.notna() & baseline_lead.isna()
     return paired, summary
 
 
@@ -312,10 +350,13 @@ def run_comparison(
     simulated_delay_minutes: int | None = None,
     stale_after_minutes: int = DEFAULT_STALE_AFTER_MINUTES,
     direct_warning: bool = False,
+    onset_warning: bool = False,
     radar_observations: pd.DataFrame | None = None,
+    radar_history: bool = False,
     radar_training_backfill_delay_minutes: int | None = None,
     training_windows: list[tuple[pd.Timestamp, pd.Timestamp]] | None = None,
     calibrate_ridge_warning: bool = False,
+    lower_ridge_thresholds: bool = False,
 ) -> RidgeComparison:
     """Fit matched ridge models and issue all horizons on each held-out 15-minute grid."""
     if STATION in upstream_observations:
@@ -326,6 +367,12 @@ def run_comparison(
         raise ValueError("Stale threshold must be non-negative")
     if radar_training_backfill_delay_minutes is not None and radar_observations is None:
         raise ValueError("Radar training backfill delay requires radar observations")
+    if radar_history and radar_observations is None:
+        raise ValueError("Rainfall history requires radar observations")
+    if direct_warning and onset_warning:
+        raise ValueError("Choose either target-time or onset logistic warnings")
+    fit_warning = direct_warning or onset_warning
+    calibrate_ridge_warning = calibrate_ridge_warning or lower_ridge_thresholds
     spec = _fold_spec(spec)
     delay = simulated_delay_minutes
     local = _grid_arrivals(local_observations, delay, data.FLOOR_FT)
@@ -359,18 +406,20 @@ def run_comparison(
             evaluation |= val | test
         rainfall = rain_features_for_folds(
             radar_observations, index, training & ~evaluation, radar_training_backfill_delay_minutes,
+            include_history=radar_history,
         )
         rain_input = _linear_inputs(rainfall[[*RAIN_COLUMNS, "rain_age_minutes"]])
         x_rain = np.column_stack([x_local, rain_input])
         inputs = {"ridge_local": x_local, "ridge_rain": x_rain}
         if upstream_inputs:
             inputs["ridge_rain_upstream"] = np.column_stack([x_rain, *upstream_inputs])
-        warning_names = RAIN_WARNING_MODEL_NAMES
+        if radar_history:
+            inputs["ridge_rain_history"] = np.column_stack([x_rain, _linear_inputs(rainfall[list(RAIN_HISTORY_COLUMNS)])])
     else:
         inputs = {"ridge_local": x_local, "ridge_upstream": np.column_stack([x_local, *upstream_inputs])}
-        warning_names = WARNING_MODEL_NAMES
     model_names = tuple(inputs)
-    warning_names = warning_names[:len(inputs)]
+    warning_prefix = "logit_onset_" if onset_warning else "logit_"
+    warning_names = tuple(warning_prefix + name.removeprefix("ridge_") for name in model_names)
     stage = _stage_by_observation_time(local).reindex(index)
     warning_ref_steps = RISE_HOURS * data.LAGS["1h"] - data.HORIZONS[WARNING_HORIZON]
     alarm_reference = _known_lag(local, index, warning_ref_steps)
@@ -395,9 +444,19 @@ def run_comparison(
                 if coverage < MIN_MATCHED_RADAR_COVERAGE:
                     raise ValueError(f"Fold {row.fold} {part} radar coverage {coverage:.1%} is below {MIN_MATCHED_RADAR_COVERAGE:.0%}")
                 assumed = rainfall.loc[block & usable, "rain_availability_source"].eq("training_delay_assumed")
-                rain_coverage.append({"fold": row.fold, "partition": part, "local_issue_times": len(qualities),
-                                      "both_zones_usable": int(qualities.eq("ok").sum()), "radar_coverage": coverage,
-                                      "training_delay_assumed_issue_times": int(assumed.sum())})
+                coverage_row = {"fold": row.fold, "partition": part, "local_issue_times": len(qualities),
+                                "both_zones_usable": int(qualities.eq("ok").sum()), "radar_coverage": coverage,
+                                "training_delay_assumed_issue_times": int(assumed.sum())}
+                if radar_history:
+                    for hours in RAIN_HISTORY_HOURS:
+                        columns = [f"{zone}_{hours}h_mm" for zone in RAIN_ZONES]
+                        complete = rainfall.loc[block & usable, columns].notna().all(axis=1)
+                        if complete.mean() < MIN_MATCHED_RADAR_COVERAGE:
+                            raise ValueError(f"Fold {row.fold} {part} {hours}h radar coverage {complete.mean():.1%} "
+                                             f"is below {MIN_MATCHED_RADAR_COVERAGE:.0%}")
+                        coverage_row[f"both_zones_{hours}h_usable"] = int(complete.sum())
+                        coverage_row[f"radar_{hours}h_coverage"] = complete.mean()
+                rain_coverage.append(coverage_row)
         train_stage = _stage_by_observation_time(local.loc[local.available_time <= row.train_end]).reindex(index)
         val_stage = _stage_by_observation_time(local.loc[local.available_time <= row.val_end]).reindex(index)
         for horizon, steps in data.HORIZONS.items():
@@ -450,11 +509,16 @@ def run_comparison(
                         rises = np.full(int(val.sum()), np.nan)
                         rises[available[val]] = anchor[val_issue] + estimator.predict(inputs[model][val_issue]) - reference
                         validation_rises[model] = rises
-                    thresholds, candidates = _calibrate_ridge_thresholds(validation_rises, val_stage, available[val], val)
+                    if lower_ridge_thresholds:
+                        validation_rises["ridge_local_calibrated"] = validation_rises["ridge_local"]
+                        result["ridge_local_calibrated_stage_ft"] = result["ridge_local_stage_ft"]
+                    thresholds, candidates = _calibrate_ridge_thresholds(
+                        validation_rises, val_stage, available[val], val, lower_thresholds=lower_ridge_thresholds,
+                    )
                     threshold_calibration.extend({"fold": row.fold, **candidate} for candidate in candidates)
                     event_rows, summary_rows = _warning_comparison(
                         result, stage, observed_events, test, row.fold, radar=radar, rise_thresholds=thresholds,
-                        model_names=model_names,
+                        model_names=tuple(thresholds), target_alignment=lower_ridge_thresholds,
                     )
                     calibrated_leads.append(event_rows)
                     held_out_cap = summary_rows[0]["false_alarm_episodes"]
@@ -463,7 +527,7 @@ def run_comparison(
                         "local_false_alarm_episodes": held_out_cap,
                         "within_local_false_alarm_cap": counts["false_alarm_episodes"] <= held_out_cap,
                     } for counts in summary_rows)
-                if direct_warning:
+                if fit_warning:
                     available = usable & alarm_reference.notna().to_numpy()
                     val_events = events.rapid_rise_events(val_stage, RISE_FT)
                     val_issue = val & available
@@ -475,30 +539,47 @@ def run_comparison(
                     _, baseline = _score_warning(val_alarm[val], val_stage, val_events, available[val], val)
                     if not baseline["scorable_issue_times"]:
                         raise ValueError(f"Fold {row.fold} needs observed validation outcomes to calibrate warnings")
-                    train_rise = events.rise_series(train_stage, RISE_HOURS).shift(-steps).to_numpy()
-                    train_alarm = train & available & np.isfinite(train_rise)
+                    if onset_warning:
+                        labels, observed_labels = _onset_labels(train_stage)
+                    else:
+                        train_rise = events.rise_series(train_stage, RISE_HOURS).shift(-steps).to_numpy()
+                        labels, observed_labels = train_rise >= RISE_FT, np.isfinite(train_rise)
+                    train_alarm = train & available & observed_labels
                     if training_windows is not None:
                         train_alarm &= np.r_[same_window, np.zeros(steps, dtype=bool)]
                     for model, features in zip(warning_names, inputs.values(), strict=True):
-                        scores = _direct_warning_scores(features, train_rise, train_alarm, (val | test) & available)
+                        scores = _direct_warning_scores(features, labels, train_alarm, (val | test) & available)
                         calibration = _select_warning_threshold(
                             scores[val], val_stage, val_events, available[val], val, baseline["false_alarm_episodes"],
+                            onset=onset_warning,
                         )
                         result[f"{model}_score"] = scores[test]
                         result[f"{model}_alarm"] = scores[test] >= calibration["threshold"]
                         head_calibration.append({"fold": row.fold, "model": model, **calibration})
+                    comparison_names = warning_names
+                    if onset_warning:
+                        result["ridge_local_alarm"] = result.ridge_local_stage_ft.sub(
+                            result.alarm_reference_stage_ft,
+                        ).ge(RISE_FT) & result.alarm_input_available
+                        comparison_names = ("ridge_local", *warning_names)
                     event_rows, summary_rows = _warning_comparison(
-                        result, stage, observed_events, test, row.fold, direct=True, radar=radar, model_names=warning_names,
+                        result, stage, observed_events, test, row.fold, direct=True, radar=radar,
+                        model_names=comparison_names, onset_models=warning_names if onset_warning else (),
                     )
+                    if onset_warning:
+                        held_out_cap = summary_rows[0]["false_alarm_episodes"]
+                        for counts in summary_rows:
+                            counts["local_false_alarm_episodes"] = held_out_cap
+                            counts["within_local_false_alarm_cap"] = counts["false_alarm_episodes"] <= held_out_cap
                     head_leads.append(event_rows)
                     head_summary.extend(summary_rows)
             forecasts.append(result.reset_index())
     return RidgeComparison(
         pd.concat(forecasts, ignore_index=True).sort_values(["issue_time", "target_time"], ignore_index=True),
         pd.concat(leads, ignore_index=True), pd.DataFrame(warning_summary), pd.DataFrame(forecast_metrics),
-        pd.concat(head_leads, ignore_index=True) if direct_warning else None,
-        pd.DataFrame(head_summary) if direct_warning else None,
-        pd.DataFrame(head_calibration) if direct_warning else None,
+        pd.concat(head_leads, ignore_index=True) if fit_warning else None,
+        pd.DataFrame(head_summary) if fit_warning else None,
+        pd.DataFrame(head_calibration) if fit_warning else None,
         pd.DataFrame(rain_coverage) if radar else None,
         pd.concat(calibrated_leads, ignore_index=True) if calibrate_ridge_warning else None,
         pd.DataFrame(calibrated_summary) if calibrate_ridge_warning else None,

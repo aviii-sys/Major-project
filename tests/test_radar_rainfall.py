@@ -41,6 +41,48 @@ def test_quarter_hour_radar_uses_receipt_times_and_a_shorter_staleness_limit():
         rain_features(observations.assign(accumulation_minutes=[15, 60]), clock)
 
 
+def test_rainfall_history_uses_exact_hours_and_respects_late_data_and_revisions():
+    hourly = pd.date_range("2024-11-05T00:00Z", periods=6, freq="h")
+    observations = pd.DataFrame({
+        "observation_time": hourly,
+        "available_time": hourly + pd.Timedelta(minutes=5),
+        RAIN_COLUMNS[0]: [1., 2., 3., 4., 5., 6.],
+        RAIN_COLUMNS[1]: 0.0,
+        "comfort_to_spring_branch_coverage": 1.0,
+    })
+    observations.loc[3, "available_time"] = pd.Timestamp("2024-11-05T05:30Z")
+    revision = observations.iloc[[4]].assign(
+        available_time=pd.Timestamp("2024-11-05T05:45Z"),
+        above_comfort_mm=50.0, comfort_to_spring_branch_coverage=0.8,
+    )
+    clock = pd.date_range("2024-11-05T05:15Z", "2024-11-05T06:30Z", freq="15min")
+    base = rain_features(observations, clock, include_history=True)
+    updated = rain_features(pd.concat([observations, revision]), clock, include_history=True)
+
+    assert updated[RAIN_COLUMNS[0]].iloc[:3].tolist() == [6.0, 6.0, 6.0]
+    assert pd.isna(updated.above_comfort_3h_mm.iloc[0])
+    assert updated.above_comfort_3h_mm.iloc[1:3].tolist() == [15.0, 60.0]
+    assert updated.above_comfort_6h_mm.iloc[1:3].tolist() == [21.0, 66.0]
+    assert updated.comfort_to_spring_branch_6h_mm.iloc[1] == 0.0
+    assert pd.isna(updated.comfort_to_spring_branch_6h_mm.iloc[2])
+    assert pd.isna(updated.above_comfort_6h_mm.iloc[-1])
+    pd.testing.assert_frame_equal(base.iloc[:2], updated.iloc[:2])
+
+
+def test_rainfall_history_reconstructs_backfilled_hours_in_training_only():
+    hourly = pd.date_range("2021-10-14T00:00Z", periods=6, freq="h")
+    observations = pd.DataFrame({
+        "observation_time": hourly, "available_time": "2023-03-01T00:00Z",
+        RAIN_COLUMNS[0]: 2.0, RAIN_COLUMNS[1]: 1.0,
+    })
+    clock = pd.date_range("2021-10-14T05:15Z", periods=2, freq="15min")
+    features = rain_features_for_folds(observations, clock, np.array([True, False]), 15, include_history=True)
+
+    assert features.above_comfort_6h_mm.iloc[0] == 12.0
+    assert features.rain_availability_source.iloc[0] == "training_delay_assumed"
+    assert pd.isna(features.above_comfort_6h_mm.iloc[1])
+
+
 def test_early_signal_screen_excludes_late_bursts_and_matches_rainy_control():
     clock = pd.date_range("2024-07-24T13:00Z", periods=3, freq="15min")
     quarter_column = "quarter_above_comfort_mm"
