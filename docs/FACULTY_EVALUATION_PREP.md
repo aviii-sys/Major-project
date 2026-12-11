@@ -119,4 +119,4 @@ open dashboard/replay/index.html              # historical-replay demonstration
 .venv/bin/python -m pytest -q                 # test suite
 PYTHONPATH=src .venv/bin/python scripts/build_evaluation_dashboard.py   # rebuild the faculty dashboard from the tables
 ```
-The faculty dashboard has a "Projector mode" button (larger text), a light/dark theme button, and print styles; every number in its text comes from a listed fact (Evidence section).
+The faculty dashboard has a "Projector mode" button (larger text), a single light theme, and print styles; every number in its text comes from a listed fact (Evidence section).

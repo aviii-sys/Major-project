@@ -31,9 +31,9 @@ const fs = require('fs');
     out.nav.push({ href, top, active });
   }
   out.hrefs = await p.$$eval('a[href]', as => as.map(a => a.getAttribute('href')));
-  // chrome: projector mode and theme toggles must not break rendering
+  // chrome: projector mode must not break rendering; the page has one (light) theme
   await p.click('#projBtn'); await p.waitForTimeout(300); out.projector = await p.evaluate(() => document.documentElement.classList.contains('proj') && document.querySelectorAll('svg.chart').length > 5);
-  await p.click('#projBtn'); await p.click('#themeBtn'); await p.waitForTimeout(300); out.theme = await p.evaluate(() => document.documentElement.getAttribute('data-theme')); await p.click('#themeBtn');
+  await p.click('#projBtn'); await p.waitForTimeout(300); out.theme = await p.evaluate(() => ({ button: !!document.querySelector('#themeBtn'), scheme: getComputedStyle(document.documentElement).colorScheme }));
   out.errors = errs;
   fs.writeFileSync(outFile, JSON.stringify(out)); await b.close(); console.log('dumped', outFile, 'errors:', JSON.stringify(errs));
 })();

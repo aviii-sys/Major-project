@@ -9,7 +9,7 @@ A single offline page (`index.html`, about 0.2 MB, no server, no internet, no ex
 open dashboard/evaluation/index.html                                   # macOS; or open the file in any modern browser
 PYTHONPATH=src .venv/bin/python scripts/build_evaluation_dashboard.py  # rebuild from the result tables (about 10 s; it also runs the test suite once)
 ```
-Controls: top navigation with section highlighting, **Projector mode** (larger text), light/dark theme, interactive model comparison (evidence set, horizon, metric, event subset), tooltips on every chart mark, a data table under every chart, print styles.
+Controls: top navigation with section highlighting, **Projector mode** (larger text), one light theme (no dark mode), interactive model comparison (evidence set, horizon, metric, event subset), tooltips on every chart mark, a data table under every chart, print styles.
 
 ## Sections
 A project overview (with the proposed, not implemented, architecture) · B three-phase academic roadmap (proposal) · C research progress (nine milestones, each with task status and evidence strength) · D model comparison (ordinary rows versus flood windows; cross-validation and the Phase 1C single split that includes the Transformer) · E five findings with their limits · F existing system demonstration (link to the replay dashboard, implemented components, not-implemented list) · G challenges and limitations · H next steps (proposed) · I evidence and verification.
@@ -20,7 +20,7 @@ A project overview (with the proposed, not implemented, architecture) · B three
 ## Verification
 - `tests/test_evaluation_dashboard.py` (13 tests, in `pytest`): embedded model, paired-difference, detection, window, onset and upstream data equal the CSVs by an independent lookup; key facts are recomputed independently; source hashes match (a changed source makes the page stale and fails the test); every linked file exists; no external resources; the page script has valid JavaScript syntax; the roadmap is labelled a proposal, no second- or third-evaluation deliverable is marked done, the hybrid and other unimplemented items are listed as not implemented, and no completion percentages appear.
 - Optional browser check (`browser_check/`; Playwright is not a project dependency): drives the real page through all 32 model-comparison states and the findings at every horizon, then compares 1,763 displayed values with the source tables, and checks navigation, links, projector mode and theme. Last run: 1,763 of 1,763 passed, no console errors. Usage in `browser_check/dump_display.js` and `compare_display.py`.
-- Screenshots in `screenshots/` (desktop, projector mode, dark mobile).
+- Screenshots in `screenshots/` (desktop, projector mode, mobile).
 
 ## Assumptions, limitations, deviations
 - The academic phase structure is a proposal (not documented anywhere in the project).

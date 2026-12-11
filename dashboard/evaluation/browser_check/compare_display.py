@@ -165,7 +165,7 @@ def main(dump_path: str) -> int:
             bad.append(href)
     ok("every relative link resolves to an existing file", not bad, str(bad[:5]))
     ok("replay dashboard is linked", "../replay/index.html" in D["hrefs"])
-    ok("projector mode and theme toggle work", D["projector"] is True and D["theme"] in ("light", "dark"), f"{D['projector']} {D['theme']}")
+    ok("projector mode works and the page is light-only (no theme toggle)", D["projector"] is True and D["theme"] == {"button": False, "scheme": "light"}, f"{D['projector']} {D['theme']}")
     print(f"{len(checks) - len(fails)} of {len(checks)} checks passed")
     for x in fails[:40]:
         print("FAIL", x)
