@@ -26,7 +26,7 @@ const fs = require('fs');
   out.limits = await p.$$eval('#limCards .card', els => els.map(e => ({ title: e.querySelector('h3').textContent, text: e.querySelector('p').textContent })));
   // navigation: every top-nav link must scroll its section into view and become active
   for (const href of await p.$$eval('#nav a', as => as.map(a => a.getAttribute('href')))) {
-    await p.click(`#nav a[href="${href}"]`); await p.waitForTimeout(700);
+    await p.click(`#nav a[href="${href}"]`); await p.waitForTimeout(1600);  // smooth scroll across the full page needs >700 ms
     const top = await p.$eval(href, e => Math.round(e.getBoundingClientRect().top)); const active = await p.$eval(`#nav a[href="${href}"]`, a => a.classList.contains('active'));
     out.nav.push({ href, top, active });
   }

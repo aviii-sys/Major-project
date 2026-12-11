@@ -141,7 +141,7 @@ def test_self_contained_and_no_network_calls():
     assert not re.search(r'(src|href)\s*=\s*["\']https?://', html) and "@import" not in html and "fetch(" not in html and "XMLHttpRequest" not in html
 
 
-def test_roadmap_is_labelled_a_proposal_and_the_hybrid_is_not_shown_as_done(doc):
+def test_roadmap_is_labelled_a_proposal_and_the_hybrid_result_is_reported_as_negative(doc):
     html = PAGE.read_text().lower()
     assert "this three-stage structure is a proposal" in html and "not documented anywhere in the project" in html
     ev = {p["id"]: p for p in doc["roadmap"]}
@@ -151,9 +151,10 @@ def test_roadmap_is_labelled_a_proposal_and_the_hybrid_is_not_shown_as_done(doc)
     ni = " ".join(doc["demo"]["not_implemented"]).lower()
     for item in ("hybrid", "upstream-input experiments", "warning categories", "real-time", "discharge"):
         assert item in ni
-    for m in doc["milestones"]:
-        assert "hybrid" not in m["title"].lower()
-    assert "not been trained to a result" in html and "no trained result" in html and "unit-tested" in html
+    hyb = [m for m in doc["milestones"] if "hybrid" in m["title"].lower()]
+    assert len(hyb) == 1 and "not met" in hyb[0]["task"].lower()                           # the hybrid is shown as done only with its negative verdict
+    assert doc["facts"]["h1.h1a_met"]["value"] is False and doc["facts"]["h1.h1b_any"]["value"] is False
+    assert "did not beat the baselines" in html and "no trained result" not in html and "not been trained" not in html
     assert not re.search(r"\b\d{1,3}\s?%\s+(complete|done|finished)", html)                    # no invented completion percentages
 
 

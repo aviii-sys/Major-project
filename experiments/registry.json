@@ -161,7 +161,7 @@
       "what": "H1: stage-only hybrid Transformer+LSTM (Transformer on 24 h, LSTM on the last 6 h) on the six Phase 1D folds, 4 bounded stability settings chosen on validation only, 3 seeds, single-branch ablations; compared with matched GRU 24 h, ridge, damped trend, XGBoost, LSTM",
       "where": "`reports/hybrid_h1/` (stability, runs with SHA-256 manifest, tables, figures, `decision.json`), report `reports/HYBRID_H1_REPORT.md`, code `src/flashflood/hybrid.py`, `scripts/run_hybrid_h1.py`, `scripts/eval_hybrid_h1.py`",
       "protocol": "`docs/HYBRID_H1_PROTOCOL.md` (fixed before training)",
-      "status": "STOPPED 2026-11-23 at the project owner's request after 10 of 24 stability runs (folds 1-2 complete, fold 3 partly); resumed 2026-12-10 and stopped again about five minutes later at the owner's request with no new run completed (still 10 of 24); NO setting selected, NO main runs, NO evaluation, NO result; resumable (`scripts/run_hybrid_h1.py --stage stability`, then select, main, ablate; `scripts/eval_hybrid_h1.py` is validated on a throwaway run). Exploratory when completed."
+      "status": "done 2026-12-11, exploratory (all 54 runs; stopped twice and resumed at the owner's request, deviations 3-6): setting S0; H1a NOT met (flood-window 1 h RMSE hybrid 1.213 ft vs ridge 1.111, GRU 1.199; 0 of 4 consistent cells); H1b NOT met (0 of 12 cells ahead of the best baseline); stop rule applies: no further stage-only hybrid tuning"
     },
     {
       "id": "E24",

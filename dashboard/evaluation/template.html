@@ -7,105 +7,135 @@
 <style>
 :root {
   color-scheme: light;
-  --bg:#f7f7f5; --card:#ffffff; --ink:#0b0b0b; --ink2:#4c4b47; --muted:#76746e; --grid:#e6e5e1; --border:#d9d7d0; --accent:#1f4e8c;
+  --bg:#f8f6f1; --paper:#fdfcf8; --card:#fdfcf8; --ink:#1d1b18; --ink2:#55504a; --muted:#8a8378; --grid:#ebe6dc; --border:#ddd6c8; --rule:#1d1b18; --accent:#1f4f7c; --accent2:#9a4a26;
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s4:#eda100; --s5:#e87ba4; --s6:#008300; --ref:#8d8c88;
-  --done:#14733b; --done-bg:#e3f4ea; --prog:#8a5a00; --prog-bg:#fff1cf; --prop:#4a3d99; --prop-bg:#ece9fb; --none:#5b5a56; --none-bg:#ecebe7; --bad:#a32f2f; --bad-bg:#fbe6e6;
-  --warn-bg:#fff3d1; --warn-ink:#4a3200; --warn-border:#e0b84a; --nav-bg:rgba(247,247,245,.94); --shadow:0 1px 3px rgba(0,0,0,.08); --btn-ink:#ffffff;
+  --done:#2f6b3f; --done-bg:#e9f0e6; --prog:#85571a; --prog-bg:#f6ecd9; --prop:#4f467f; --prop-bg:#ecE9f3; --none:#5b5a56; --none-bg:#eeebe4; --bad:#9a2f2f; --bad-bg:#f6e4e1;
+  --warn-bg:#f7efdc; --warn-ink:#4a3511; --warn-border:#c59a3f; --nav-bg:#f8f6f1; --btn-ink:#fdfcf8;
+  --serif:"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+  --sans:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --bg:#151514; --card:#201f1d; --ink:#f0efec; --ink2:#c3c2b7; --muted:#9a9890; --grid:#34332f; --border:#44433e; --accent:#7ab2f5;
+    --bg:#171614; --paper:#1d1c19; --card:#1d1c19; --ink:#ece7dd; --ink2:#bdb6aa; --muted:#8f887c; --grid:#2c2a26; --border:#3a3732; --rule:#ece7dd; --accent:#8fb4dc; --accent2:#d9895f;
     --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --ref:#9a9890;
-    --done:#6fd49a; --done-bg:#12301f; --prog:#f0c15a; --prog-bg:#3a2d0b; --prop:#b4a9ff; --prop-bg:#2a2650; --none:#c3c2b7; --none-bg:#2d2c29; --bad:#ff9a9a; --bad-bg:#3a1b1b;
-    --warn-bg:#3b2f10; --warn-ink:#ffe9a8; --warn-border:#8a6d1f; --nav-bg:rgba(21,21,20,.94); --shadow:none; --btn-ink:#0b0b0b;
+    --done:#8fc79c; --done-bg:#1f2a20; --prog:#e2b66a; --prog-bg:#2e2616; --prop:#b6abe6; --prop-bg:#262335; --none:#c3c2b7; --none-bg:#2a2926; --bad:#f0a49a; --bad-bg:#3a201d;
+    --warn-bg:#2c2516; --warn-ink:#efdcaa; --warn-border:#8a6d2f; --nav-bg:#171614; --btn-ink:#171614;
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg:#151514; --card:#201f1d; --ink:#f0efec; --ink2:#c3c2b7; --muted:#9a9890; --grid:#34332f; --border:#44433e; --accent:#7ab2f5;
+  --bg:#171614; --paper:#1d1c19; --card:#1d1c19; --ink:#ece7dd; --ink2:#bdb6aa; --muted:#8f887c; --grid:#2c2a26; --border:#3a3732; --rule:#ece7dd; --accent:#8fb4dc; --accent2:#d9895f;
   --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181; --s6:#0ca30c; --ref:#9a9890;
-  --done:#6fd49a; --done-bg:#12301f; --prog:#f0c15a; --prog-bg:#3a2d0b; --prop:#b4a9ff; --prop-bg:#2a2650; --none:#c3c2b7; --none-bg:#2d2c29; --bad:#ff9a9a; --bad-bg:#3a1b1b;
-  --warn-bg:#3b2f10; --warn-ink:#ffe9a8; --warn-border:#8a6d1f; --nav-bg:rgba(21,21,20,.94); --shadow:none; --btn-ink:#0b0b0b;
+  --done:#8fc79c; --done-bg:#1f2a20; --prog:#e2b66a; --prog-bg:#2e2616; --prop:#b6abe6; --prop-bg:#262335; --none:#c3c2b7; --none-bg:#2a2926; --bad:#f0a49a; --bad-bg:#3a201d;
+  --warn-bg:#2c2516; --warn-ink:#efdcaa; --warn-border:#8a6d2f; --nav-bg:#171614; --btn-ink:#171614;
 }
 * { box-sizing:border-box; }
-html { font-size:16px; scroll-behavior:smooth; scroll-padding-top:68px; }
+html { font-size:16px; scroll-padding-top:64px; -webkit-text-size-adjust:100%; }
 html.proj { font-size:19px; }
-body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; line-height:1.5; }
-a { color:var(--accent); }
-.wrap { max-width:1180px; margin:0 auto; padding:0 1.1rem; }
-header.hero { padding:1.6rem 0 1rem; }
-.eyebrow { font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; color:var(--ink2); font-weight:600; }
-h1 { font-size:1.75rem; line-height:1.2; margin:.3rem 0 .4rem; }
-.sub { color:var(--ink2); max-width:62rem; }
-.badges { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.8rem; }
-.chip { display:inline-flex; align-items:center; gap:.35rem; font-size:.76rem; font-weight:650; padding:.18rem .55rem; border-radius:999px; border:1px solid transparent; white-space:nowrap; }
-.chip.done { color:var(--done); background:var(--done-bg); } .chip.prog { color:var(--prog); background:var(--prog-bg); } .chip.prop { color:var(--prop); background:var(--prop-bg); } .chip.none { color:var(--none); background:var(--none-bg); } .chip.bad { color:var(--bad); background:var(--bad-bg); }
-.chip.line { background:transparent; border-color:var(--border); color:var(--ink2); }
-.notice { margin:.9rem 0 0; padding:.7rem .9rem; border:2px solid var(--warn-border); background:var(--warn-bg); color:var(--warn-ink); border-radius:.5rem; font-size:.9rem; }
-nav.top { position:sticky; top:0; z-index:20; background:var(--nav-bg); backdrop-filter:blur(6px); border-bottom:1px solid var(--border); }
-nav.top .wrap { display:flex; align-items:center; gap:.2rem; overflow-x:auto; padding-top:.35rem; padding-bottom:.35rem; }
-nav.top a { text-decoration:none; color:var(--ink2); font-size:.85rem; font-weight:600; padding:.35rem .6rem; border-radius:.4rem; white-space:nowrap; }
-nav.top a:hover { background:var(--grid); } nav.top a.active { color:var(--ink); background:var(--grid); }
-nav.top .sp { flex:1; }
-button { font:inherit; font-size:.82rem; color:var(--ink); background:var(--card); border:1px solid var(--border); border-radius:.4rem; padding:.3rem .6rem; cursor:pointer; white-space:nowrap; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); line-height:1.6; -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); text-decoration:underline; text-decoration-color:color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset:.2em; } a:hover { text-decoration-color:currentColor; }
+.wrap { max-width:1140px; margin:0 auto; padding:0 1.5rem; }
+/* masthead */
+header.hero { padding:2.8rem 0 1.6rem; border-bottom:1px solid var(--rule); }
+header.hero .eyebrow { display:block; border-top:3px double var(--rule); padding-top:1.2rem; }
+.eyebrow { font-size:.8rem; color:var(--muted); font-variant:small-caps; letter-spacing:.06em; text-transform:lowercase; font-weight:600; }
+h1 { font-family:var(--serif); font-weight:600; font-size:clamp(1.8rem, 1.2rem + 2vw, 2.65rem); line-height:1.15; letter-spacing:-.005em; margin:.35rem 0 .6rem; max-width:50rem; }
+.sub { color:var(--ink2); max-width:60rem; font-size:.98rem; }
+.badges { display:flex; flex-wrap:wrap; gap:.4rem .5rem; margin-top:1.1rem; }
+.chip { display:inline-flex; align-items:center; font-family:var(--sans); font-size:.74rem; font-weight:600; padding:.12rem .5rem; border-radius:3px; border:1px solid currentColor; background:transparent; white-space:nowrap; letter-spacing:.01em; }
+.badges .chip { white-space:normal; line-height:1.4; }
+.chip.done { color:var(--done); } .chip.prog { color:var(--prog); } .chip.prop { color:var(--prop); } .chip.none { color:var(--none); } .chip.bad { color:var(--bad); }
+.chip.line { border-color:var(--border); color:var(--ink2); }
+.notice { margin:1.2rem 0 0; padding:.7rem 1rem; border-left:3px solid var(--warn-border); background:var(--warn-bg); color:var(--warn-ink); font-size:.92rem; max-width:62rem; }
+/* navigation */
+nav.top { position:sticky; top:0; z-index:40; background:var(--nav-bg); border-bottom:1px solid var(--border); }
+nav.top .wrap { display:flex; align-items:center; gap:1.15rem; overflow-x:auto; padding-top:.55rem; padding-bottom:.55rem; scrollbar-width:none; } nav.top .wrap::-webkit-scrollbar { display:none; }
+nav.top a { text-decoration:none; color:var(--ink2); font-size:.85rem; white-space:nowrap; padding:.15rem 0; border-bottom:1.5px solid transparent; }
+nav.top a:hover { color:var(--ink); } nav.top a.active { color:var(--ink); border-bottom-color:var(--ink); }
+nav.top .sp { flex:1; min-width:.5rem; }
+button { font:inherit; font-size:.8rem; color:var(--ink); background:transparent; border:1px solid var(--border); border-radius:3px; padding:.28rem .65rem; cursor:pointer; white-space:nowrap; }
 button:hover { border-color:var(--ink2); }
+button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
 a:focus-visible, button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-visible, .card.click:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-section.block { padding:2rem 0 .6rem; border-bottom:1px solid var(--border); }
-section.block:last-of-type { border-bottom:none; }
-section h2 { font-size:1.35rem; margin:0 0 .25rem; }
-section .lead { color:var(--ink2); margin:0 0 1rem; max-width:62rem; }
-.letter { display:inline-block; min-width:1.7rem; text-align:center; background:var(--ink); color:var(--bg); border-radius:.3rem; font-size:.85rem; padding:.05rem .35rem; margin-right:.5rem; vertical-align:.1rem; }
-.grid { display:grid; gap:.9rem; }
-.g2 { grid-template-columns:repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); } .g3 { grid-template-columns:repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); } .g4 { grid-template-columns:repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); }
-.card { background:var(--card); border:1px solid var(--border); border-radius:.6rem; padding:.85rem 1rem; box-shadow:var(--shadow); }
-.card h3 { font-size:1rem; margin:0 0 .35rem; } .card p { margin:.3rem 0; } .card .meta { font-size:.78rem; color:var(--ink2); }
-.kv { display:grid; grid-template-columns:9.5rem 1fr; gap:.25rem .8rem; font-size:.9rem; } .kv dt { color:var(--ink2); font-weight:600; } .kv dd { margin:0; }
-.stat { background:var(--card); border:1px solid var(--border); border-radius:.6rem; padding:.7rem .9rem; }
-.stat .n { font-size:1.55rem; font-weight:700; line-height:1.1; } .stat .l { font-size:.8rem; color:var(--ink2); margin-top:.2rem; }
-.callout { border-left:4px solid var(--accent); background:var(--card); border-radius:.3rem; padding:.6rem .9rem; margin:.8rem 0; font-size:.92rem; }
-.callout.warn { border-left-color:var(--warn-border); background:var(--warn-bg); color:var(--warn-ink); } .callout.prop { border-left-color:var(--prop); background:var(--prop-bg); }
-.callout b { font-weight:700; }
-.timeline { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap:1rem; position:relative; }
-.phase { background:var(--card); border:1px solid var(--border); border-top:5px solid var(--none); border-radius:.6rem; padding:.9rem 1rem; }
-.phase.current { border-top-color:var(--done); } .phase.proposed { border-top-color:var(--prop); border-style:dashed; border-top-style:solid; }
-.phase h3 { margin:.1rem 0 .1rem; font-size:1.1rem; } .phase .theme { color:var(--ink2); font-size:.9rem; margin-bottom:.4rem; }
-.phase h4 { font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; color:var(--ink2); margin:.7rem 0 .25rem; }
-ul.plain, ul.check { margin:.2rem 0 .3rem; padding-left:1.1rem; } ul.check { list-style:none; padding-left:0; }
-ul.check li { display:flex; gap:.5rem; align-items:baseline; margin:.2rem 0; font-size:.9rem; } ul.check .box { flex:none; width:1.15rem; height:1.15rem; border:2px solid var(--border); border-radius:.25rem; text-align:center; line-height:1rem; font-size:.78rem; font-weight:800; }
-ul.check li.done .box { background:var(--done); border-color:var(--done); color:#fff; } ul.check li.todo .box { color:transparent; }
-.progress-note { font-size:.82rem; color:var(--ink2); border-top:1px dashed var(--border); margin-top:.6rem; padding-top:.5rem; }
-.ms { display:flex; flex-direction:column; gap:.35rem; } .ms .tags { display:flex; flex-wrap:wrap; gap:.35rem; } .ms .chip { white-space:normal; text-align:left; } .ms .ev a { font-size:.8rem; margin-right:.6rem; word-break:break-all; }
-.seg { display:inline-flex; border:1px solid var(--border); border-radius:.4rem; overflow:hidden; } .seg label { padding:.3rem .7rem; cursor:pointer; background:var(--card); border-right:1px solid var(--border); font-size:.85rem; } .seg label:last-child { border-right:none; }
-.seg input { position:absolute; opacity:0; pointer-events:none; } .seg label:has(input:checked) { background:var(--ink); color:var(--bg); font-weight:650; } .seg label:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:-2px; }
-.controls { display:flex; flex-wrap:wrap; gap:.7rem 1.3rem; align-items:flex-end; margin-bottom:.8rem; } .ctl .lab { display:block; font-size:.75rem; font-weight:650; color:var(--ink2); margin-bottom:.2rem; }
-.chart { width:100%; height:auto; display:block; } .chart text { fill:var(--ink2); font-size:.72rem; font-family:inherit; } .chart .t { fill:var(--ink); font-weight:600; } .chart .grid { stroke:var(--grid); } .chart .axis { stroke:var(--muted); } .chart [data-tip] { cursor:default; }
-.figcard { background:var(--card); border:1px solid var(--border); border-radius:.6rem; padding:.9rem 1rem; margin-bottom:1rem; box-shadow:var(--shadow); }
-.figcard h3 { margin:0 0 .2rem; font-size:1.05rem; } .figcard .answer { margin:.2rem 0 .6rem; font-weight:600; } .figcard .not { font-size:.84rem; color:var(--ink2); margin:.5rem 0 0; } .figcard .not b { color:var(--ink); }
-.twocol { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap:1rem; align-items:start; }
-details { margin-top:.5rem; } summary { cursor:pointer; font-size:.84rem; font-weight:600; color:var(--ink2); }
-table { border-collapse:collapse; width:100%; font-size:.82rem; } th, td { padding:.28rem .5rem; border-bottom:1px solid var(--grid); text-align:right; white-space:nowrap; } th:first-child, td:first-child { text-align:left; } th { color:var(--ink2); font-weight:650; white-space:normal; }
-td.l, th.l { text-align:left; } .scroll { overflow:auto; max-height:22rem; } .wide { overflow-x:auto; }
-.tip { position:fixed; z-index:50; pointer-events:none; background:var(--card); color:var(--ink); border:1px solid var(--border); border-radius:.4rem; padding:.4rem .6rem; font-size:.78rem; box-shadow:0 2px 8px rgba(0,0,0,.2); max-width:20rem; }
-.legend { display:flex; flex-wrap:wrap; gap:.3rem 1rem; font-size:.78rem; color:var(--ink2); margin:.2rem 0 .4rem; } .legend i { display:inline-block; width:.9rem; height:.55rem; border-radius:.15rem; margin-right:.3rem; vertical-align:middle; }
-.shots { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap:.8rem; } .shots a { display:block; border:1px solid var(--border); border-radius:.5rem; overflow:hidden; background:var(--card); text-decoration:none; color:var(--ink2); font-size:.78rem; } .shots img { width:100%; display:block; } .shots span { display:block; padding:.3rem .5rem; }
-.btn { display:inline-block; text-decoration:none; background:var(--accent); color:var(--btn-ink); padding:.55rem 1rem; border-radius:.45rem; font-weight:650; }
-#components td { white-space:normal; } .meta a, .ms .ev a { overflow-wrap:anywhere; word-break:break-word; }
-code { font-family:ui-monospace, Menlo, monospace; font-size:.8rem; background:var(--grid); padding:.05rem .3rem; border-radius:.25rem; }
-footer { padding:1.4rem 0 3rem; color:var(--ink2); font-size:.82rem; }
-@media (max-width:640px) { h1 { font-size:1.4rem; } .kv { grid-template-columns:1fr; } }
-@media print { nav.top, .noprint { display:none; } body { background:#fff; } section.block { break-inside:avoid-page; } }
+/* sections */
+section.block { padding:2.8rem 0 1rem; border-top:1px solid var(--border); }
+main > section.block:first-child { border-top:none; }
+section h2 { font-family:var(--serif); font-weight:600; font-size:clamp(1.4rem, 1.15rem + .8vw, 1.8rem); letter-spacing:-.005em; margin:0 0 .3rem; line-height:1.2; }
+section .lead { color:var(--ink2); margin:0 0 1.4rem; max-width:44rem; font-size:1rem; }
+.letter { font-family:var(--serif); font-weight:400; color:var(--muted); margin-right:.55rem; font-size:.9em; }
+.letter::after { content:"."; }
+.grid { display:grid; gap:1.2rem; }
+.g2 { grid-template-columns:repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); } .g3 { grid-template-columns:repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); } .g4 { grid-template-columns:repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.card, .figcard, .phase { background:var(--paper); border:1px solid var(--border); border-radius:4px; }
+.card { padding:1rem 1.15rem; }
+.card h3 { font-family:var(--serif); font-weight:600; font-size:1.08rem; margin:0 0 .45rem; display:flex; flex-wrap:wrap; align-items:baseline; gap:.5rem; } .card p { margin:.4rem 0; } .card .meta { font-size:.8rem; color:var(--muted); }
+.kv { display:grid; grid-template-columns:9.5rem 1fr; gap:.5rem 1rem; font-size:.92rem; } .kv dt { color:var(--muted); font-size:.85rem; } .kv dd { margin:0; }
+/* figures row */
+#glance { gap:0; border-top:1px solid var(--rule); border-bottom:1px solid var(--border); grid-template-columns:repeat(6, minmax(0, 1fr)); }
+.stat { padding:.9rem 1rem .9rem 0; }
+#glance .stat + .stat { padding-left:1rem; border-left:1px solid var(--border); }
+.stat .n { font-family:var(--serif); font-size:clamp(1.55rem, 1.2rem + 1vw, 2.1rem); font-weight:500; line-height:1.05; font-variant-numeric:lining-nums tabular-nums; } .stat .l { font-size:.8rem; color:var(--ink2); margin-top:.4rem; line-height:1.4; }
+.callout { border-left:3px solid var(--accent); background:transparent; padding:.3rem 0 .3rem 1rem; margin:1.1rem 0; font-size:.94rem; max-width:62rem; }
+.callout.warn { border-left-color:var(--warn-border); background:var(--warn-bg); color:var(--warn-ink); padding:.65rem 1rem; } .callout.prop { border-left-color:var(--prop); background:var(--prop-bg); padding:.65rem 1rem; }
+.callout b { font-weight:650; }
+/* roadmap */
+.timeline { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap:1.2rem; }
+.phase { padding:1rem 1.15rem; border-top:3px solid var(--muted); }
+.phase.current { border-top-color:var(--done); } .phase.proposed { border-top:3px dotted var(--prop); }
+.phase h3 { font-family:var(--serif); font-weight:600; margin:.5rem 0 .1rem; font-size:1.2rem; } .phase .theme { color:var(--ink2); font-size:.92rem; margin-bottom:.4rem; font-style:italic; font-family:var(--serif); }
+.phase h4 { font-size:.8rem; font-variant:small-caps; text-transform:lowercase; letter-spacing:.06em; color:var(--muted); margin:.9rem 0 .25rem; font-weight:600; }
+ul.plain, ul.check { margin:.2rem 0 .3rem; padding-left:1.1rem; } ul.plain li { margin:.2rem 0; } ul.check { list-style:none; padding-left:0; }
+ul.check li { display:flex; gap:.55rem; align-items:baseline; margin:.3rem 0; font-size:.9rem; } ul.check .box { flex:none; width:.95rem; height:.95rem; border:1.5px solid var(--muted); border-radius:2px; text-align:center; line-height:.8rem; font-size:.7rem; font-weight:700; transform:translateY(.1rem); }
+ul.check li.done .box { background:var(--done); border-color:var(--done); color:var(--paper); } ul.check li.todo .box { color:transparent; }
+.progress-note { font-size:.82rem; color:var(--ink2); border-top:1px solid var(--grid); margin-top:.7rem; padding-top:.5rem; }
+.ms { display:flex; flex-direction:column; gap:.4rem; } .ms p { font-size:.9rem; color:var(--ink2); } .ms .tags { display:flex; flex-wrap:wrap; gap:.35rem; } .ms .chip { white-space:normal; text-align:left; }
+.ms .ev { display:flex; flex-wrap:wrap; gap:.15rem .8rem; margin-top:auto; padding-top:.5rem; border-top:1px solid var(--grid); } .ms .ev a { font-size:.78rem; overflow-wrap:anywhere; }
+/* controls */
+.seg { display:inline-flex; border:1px solid var(--border); border-radius:3px; overflow:hidden; background:var(--paper); }
+.seg label { padding:.3rem .7rem; cursor:pointer; border-right:1px solid var(--border); font-size:.84rem; color:var(--ink2); } .seg label:last-child { border-right:none; } .seg label:hover { color:var(--ink); }
+.seg input { position:absolute; opacity:0; pointer-events:none; } .seg label:has(input:checked) { background:var(--ink); color:var(--bg); } .seg label:has(input:focus-visible) { outline:2px solid var(--accent); outline-offset:-2px; }
+.controls { display:flex; flex-wrap:wrap; gap:.9rem 1.6rem; align-items:flex-end; margin-bottom:1rem; padding-bottom:1rem; border-bottom:1px solid var(--grid); }
+.ctl .lab { display:block; font-size:.8rem; color:var(--muted); margin-bottom:.3rem; }
+/* charts */
+.chart { width:100%; height:auto; display:block; } .chart text { fill:var(--ink2); font-size:.72rem; font-family:var(--sans); font-variant-numeric:tabular-nums; } .chart .t { fill:var(--ink); font-weight:500; } .chart .grid { stroke:var(--grid); } .chart .axis { stroke:var(--muted); } .chart [data-tip] { cursor:default; }
+.figcard { padding:1.2rem 1.3rem 1.1rem; margin-bottom:1.3rem; }
+.figcard .meta { font-size:.84rem; color:var(--muted); margin-bottom:.3rem; } .figcard h3 { font-family:var(--serif); font-weight:600; margin:0 0 .35rem; font-size:1.2rem; } .figcard .answer { margin:.2rem 0 .8rem; font-family:var(--serif); font-size:1.04rem; line-height:1.55; color:var(--ink); max-width:56rem; } .figcard .not { font-size:.85rem; color:var(--ink2); margin:.8rem 0 0; padding-top:.6rem; border-top:1px solid var(--grid); } .figcard .not b { color:var(--ink); font-weight:600; }
+.twocol { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap:1.2rem; align-items:start; }
+details { margin-top:.6rem; } summary { cursor:pointer; font-size:.84rem; color:var(--accent); } summary:hover { text-decoration:underline; }
+/* tables (booktabs) */
+table { border-collapse:collapse; width:100%; font-size:.83rem; font-variant-numeric:tabular-nums; border-top:1.5px solid var(--rule); border-bottom:1.5px solid var(--rule); }
+th, td { padding:.32rem .55rem; text-align:right; white-space:nowrap; } th:first-child, td:first-child { text-align:left; }
+th { color:var(--ink); font-weight:600; white-space:normal; border-bottom:1px solid var(--rule); position:sticky; top:0; background:var(--paper); }
+tbody tr:hover td { background:var(--grid); }
+td.l, th.l { text-align:left; } .scroll { overflow:auto; max-height:24rem; margin-top:.4rem; } .wide { overflow-x:auto; }
+.tip { position:fixed; z-index:70; pointer-events:none; background:var(--paper); color:var(--ink); border:1px solid var(--ink2); border-radius:2px; padding:.4rem .6rem; font-size:.78rem; box-shadow:2px 2px 0 rgba(0,0,0,.08); max-width:21rem; }
+.legend { display:flex; flex-wrap:wrap; gap:.3rem 1.1rem; font-size:.8rem; color:var(--ink2); margin:.2rem 0 .5rem; } .legend i { display:inline-block; width:.9rem; height:.55rem; margin-right:.35rem; vertical-align:middle; }
+.shots { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap:1rem; margin-top:.9rem; }
+.shots a { display:block; border:1px solid var(--border); background:var(--paper); text-decoration:none; color:var(--ink2); font-size:.8rem; } .shots a:hover { border-color:var(--ink2); }
+.shots img { width:100%; display:block; border-bottom:1px solid var(--border); } .shots span { display:block; padding:.4rem .6rem; font-style:italic; font-family:var(--serif); }
+.btn { display:inline-block; text-decoration:none; background:var(--ink); color:var(--bg); padding:.5rem 1rem; border-radius:3px; font-weight:500; font-size:.9rem; } .btn:hover { background:var(--accent); color:#fff; }
+#components td { white-space:normal; } .meta a { overflow-wrap:anywhere; }
+code { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:.8rem; background:var(--grid); padding:.05rem .3rem; border-radius:2px; }
+footer { margin-top:2rem; padding:1.6rem 0 3rem; color:var(--muted); font-size:.82rem; border-top:1px solid var(--rule); }
+#toTop { position:fixed; right:1rem; bottom:1rem; z-index:45; background:var(--paper); font-size:.78rem; display:none; }
+#toTop.show { display:block; }
+@media (max-width:1100px) { #glance { grid-template-columns:repeat(3, minmax(0, 1fr)); } #glance .stat:nth-child(4) { border-left:none; padding-left:0; } #glance .stat:nth-child(n+4) { border-top:1px solid var(--border); } }
+@media (max-width:640px) { #glance { grid-template-columns:repeat(2, minmax(0, 1fr)); } #glance .stat { border-left:none !important; padding-left:0 !important; } #glance .stat:nth-child(odd) { padding-right:.8rem; } #glance .stat:nth-child(even) { padding-left:.8rem !important; border-left:1px solid var(--border) !important; } #glance .stat:nth-child(n+3) { border-top:1px solid var(--border); } .kv { grid-template-columns:1fr; } header.hero { padding-top:1.6rem; } }
+html.proj nav.top .wrap { gap:.8rem; } html.proj nav.top a { font-size:.78rem; } html.proj button { font-size:.74rem; }
+@media print { nav.top, .noprint, #toTop { display:none !important; } body { background:#fff; } section.block { break-inside:avoid-page; } }
 </style>
 </head>
 <body>
-<header class="hero"><div class="wrap">
+<header class="hero">
+<div class="wrap">
   <div class="eyebrow">First faculty evaluation &middot; progress review</div>
   <h1>Hybrid Transformer&ndash;LSTM Model for Real-Time Flash-Flood Forecasting and Early Warning</h1>
   <div class="sub" id="station"></div>
   <div class="badges">
     <span class="chip done">Baselines, cross-validation and upstream feasibility complete</span>
     <span class="chip prog">Results are exploratory (retrospective, test period already inspected)</span>
-    <span class="chip prop">Hybrid model: code written and unit-tested; no trained result yet</span>
+    <span class="chip prog">Hybrid model (stage-only): trained and evaluated; did not beat the baselines</span>
     <span class="chip none">No live or operational component</span>
   </div>
   <div class="notice" id="notice" role="note"></div>
@@ -113,7 +143,7 @@ footer { padding:1.4rem 0 3rem; color:var(--ink2); font-size:.82rem; }
 
 <nav class="top" aria-label="Sections"><div class="wrap" id="nav">
   <a href="#overview">Overview</a><a href="#roadmap">Roadmap</a><a href="#progress">Progress</a><a href="#models">Model comparison</a><a href="#findings">Findings</a><a href="#demo">System demo</a><a href="#limits">Limitations</a><a href="#next">Next steps</a><a href="#evidence">Evidence</a>
-  <span class="sp"></span><button id="projBtn" type="button" aria-pressed="false" title="Larger text for a projector">Projector mode</button><button id="themeBtn" type="button">Theme</button>
+  <span class="sp"></span><button id="projBtn" type="button" aria-pressed="false" title="Larger text for a projector">Projector</button><button id="themeBtn" type="button">Theme</button>
 </div></nav>
 
 <main class="wrap">
@@ -131,20 +161,20 @@ footer { padding:1.4rem 0 3rem; color:var(--ink2); font-size:.82rem; }
         <dt>Forecast horizons</dt><dd>15 minutes, 30 minutes, 1 hour, 3 hours (stage change at the gauge)</dd>
         <dt>Evaluation standard</dt><dd>Storm-grouped, chronological cross-validation with an embargo; official NWS stages kept separate from experimental thresholds.</dd>
       </dl></div>
-    <div class="card"><h3>Proposed final architecture <span class="chip prop">Code written &middot; no trained result</span></h3>
-      <svg class="chart" viewBox="0 0 560 250" role="img" aria-label="Proposed hybrid architecture: a Transformer branch on a long window and an LSTM branch on a short window, fused, with four horizon heads. Not implemented.">
+    <div class="card"><h3>Hybrid architecture <span class="chip prog">Trained &middot; criteria not met</span></h3>
+      <svg class="chart" viewBox="0 0 560 250" role="img" aria-label="Hybrid architecture as trained: a Transformer branch on a 24 h window and an LSTM branch on the last 6 h, fused, with four horizon heads.">
         <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--muted)"/></marker></defs>
         <rect x="6" y="6" width="548" height="238" rx="10" fill="none" stroke="var(--prop)" stroke-width="2" stroke-dasharray="7 5"/>
-        <rect x="18" y="30" width="120" height="58" rx="6" fill="var(--card)" stroke="var(--border)"/><text class="t" x="78" y="54" text-anchor="middle">Long window</text><text x="78" y="72" text-anchor="middle">e.g. 24 h of stage</text>
-        <rect x="18" y="150" width="120" height="58" rx="6" fill="var(--card)" stroke="var(--border)"/><text class="t" x="78" y="174" text-anchor="middle">Short window</text><text x="78" y="192" text-anchor="middle">e.g. last 1 to 6 h</text>
+        <rect x="18" y="30" width="120" height="58" rx="6" fill="var(--card)" stroke="var(--border)"/><text class="t" x="78" y="54" text-anchor="middle">Long window</text><text x="78" y="72" text-anchor="middle">24 h of stage</text>
+        <rect x="18" y="150" width="120" height="58" rx="6" fill="var(--card)" stroke="var(--border)"/><text class="t" x="78" y="174" text-anchor="middle">Short window</text><text x="78" y="192" text-anchor="middle">last 6 h</text>
         <rect x="190" y="30" width="130" height="58" rx="6" fill="var(--prop-bg)" stroke="var(--prop)"/><text class="t" x="255" y="54" text-anchor="middle">Transformer</text><text x="255" y="72" text-anchor="middle">encoder branch</text>
         <rect x="190" y="150" width="130" height="58" rx="6" fill="var(--prop-bg)" stroke="var(--prop)"/><text class="t" x="255" y="174" text-anchor="middle">LSTM</text><text x="255" y="192" text-anchor="middle">branch</text>
         <rect x="360" y="90" width="80" height="70" rx="6" fill="var(--prop-bg)" stroke="var(--prop)"/><text class="t" x="400" y="120" text-anchor="middle">Fusion</text><text x="400" y="138" text-anchor="middle">concat + dense</text>
         <rect x="474" y="40" width="72" height="170" rx="6" fill="var(--card)" stroke="var(--border)"/><text class="t" x="510" y="64" text-anchor="middle">Heads</text><text x="510" y="88" text-anchor="middle">15 min</text><text x="510" y="108" text-anchor="middle">30 min</text><text x="510" y="128" text-anchor="middle">1 h</text><text x="510" y="148" text-anchor="middle">3 h</text><text x="510" y="176" text-anchor="middle" style="font-size:.62rem">stage change</text>
         <path d="M138,59 H188" stroke="var(--muted)" marker-end="url(#arr)" fill="none"/><path d="M138,179 H188" stroke="var(--muted)" marker-end="url(#arr)" fill="none"/><path d="M320,59 H340 V110 H358" stroke="var(--muted)" marker-end="url(#arr)" fill="none"/><path d="M320,179 H340 V140 H358" stroke="var(--muted)" marker-end="url(#arr)" fill="none"/><path d="M440,125 H472" stroke="var(--muted)" marker-end="url(#arr)" fill="none"/>
-        <text x="280" y="236" text-anchor="middle" style="font-size:.7rem">Design from the project plan; regression outputs first. Optional later inputs: upstream gauges, rainfall.</text>
+        <text x="280" y="236" text-anchor="middle" style="font-size:.7rem">As trained (E23): stage-only inputs. Proposed next inputs: upstream gauges, rainfall.</text>
       </svg>
-      <p class="meta">The model code exists and passes unit tests, but a first training run was stopped after 10 of 24 stability runs, so no hybrid has been trained to a result. The comparison it must beat (GRU, LSTM, ridge, damped trend, XGBoost) is complete.</p></div>
+      <p class="meta">Trained on the six cross-validation folds with 3 seeds (E23, <code>reports/HYBRID_H1_REPORT.md</code>). With the same stage-only inputs it did not beat ridge or the GRU, and it gave no extra 30-minute warnings; neither pre-registered criterion was met. See milestone &ldquo;Hybrid Transformer-LSTM&rdquo; for the numbers.</p></div>
   </div>
   <div class="card" style="margin-top:.9rem"><h3>Current development status</h3><div class="twocol" id="statusCols"></div></div>
 </section>
@@ -209,9 +239,9 @@ footer { padding:1.4rem 0 3rem; color:var(--ink2); font-size:.82rem; }
 <section class="block" id="next" aria-labelledby="h-next">
   <h2 id="h-next"><span class="letter">H</span>Next steps</h2>
   <p class="lead">Proposed work for the second and third evaluations, subject to the research guide's and faculty's approval.</p>
-  <div class="callout prop">The hybrid Transformer&ndash;LSTM is <b>proposed future development as a result</b>: its code is written and unit-tested, but it has <b>not been trained to a result or evaluated</b> (a first run was stopped at 10 of 24 stability runs).</div>
+  <div class="callout prop">The stage-only hybrid Transformer&ndash;LSTM <b>has been trained and evaluated and did not beat the baselines</b>. By the pre-registered stop rule there is no further tuning on the same inputs; a hybrid <b>with upstream inputs</b> is proposed only if the upstream study shows those inputs help.</div>
   <div class="grid g3" id="nextCards"></div>
-  <div class="card" style="margin-top:.9rem"><h3>Why baselines and upstream research come before the hybrid</h3><p id="whyBefore"></p></div>
+  <div class="card" style="margin-top:.9rem"><h3>Why the next step is new inputs, not a bigger model</h3><p id="whyBefore"></p></div>
 </section>
 
 <section class="block" id="evidence" aria-labelledby="h-evidence">
@@ -223,6 +253,7 @@ footer { padding:1.4rem 0 3rem; color:var(--ink2); font-size:.82rem; }
 </section>
 </main>
 <footer><div class="wrap" id="foot"></div></footer>
+<button id="toTop" type="button" aria-label="Back to top">Top</button>
 <div class="tip" id="tip" hidden></div>
 
 <script id="eval-data" type="application/json">__EVAL_DATA__</script>
@@ -290,7 +321,7 @@ function renderStatic() {
   $('#station').textContent = D.meta.station + '. Forecast horizons: 15 min, 30 min, 1 h, 3 h.'; $('#site').textContent = D.meta.station; $('#notice').innerHTML = '<b>Read first.</b> ' + esc(D.meta.notice);
   const stats = [[F('p0.rows').toLocaleString(), `15-minute stage readings, ${F('p0.first').slice(0, 4)} to ${F('p0.last').slice(0, 4)} (${F('p0.completeness_pct')}% of expected values present)`], [F('p1d.events_evaluated'), `flood events (stage of 10 ft or more) tested out of fold, from ${F('p1d.clusters_evaluated')} storm clusters`], [F('p1d.folds'), 'chronological cross-validation folds with a 27 h 15 min embargo'], [F('p0.official_events'), `events reached the official 25 ft NWS action stage (${F('p0.official_storms')} storms)`], [F('eng.tests_passed'), 'automated tests passing (leakage, metrics, onset timing, dashboard)'], [F('eng.registry_entries'), 'registered experiments and work items (location, protocol, status)']];
   $('#glance').innerHTML = stats.map(([n, l]) => `<div class="stat"><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`).join('');
-  const done = ['Data audit and event catalogue', 'Leakage-safe preprocessing and evaluation framework', 'Persistence, damped trend, ridge and XGBoost baselines', 'LSTM, GRU and Transformer baselines', 'Six-fold chronological cross-validation', '24 h versus 72 h input-window experiment', 'Upstream gauge feasibility study and research protocol (draft)', 'Onset-timing analysis', 'Historical-replay dashboard'];
+  const done = ['Data audit and event catalogue', 'Leakage-safe preprocessing and evaluation framework', 'Persistence, damped trend, ridge and XGBoost baselines', 'LSTM, GRU and Transformer baselines', 'Six-fold chronological cross-validation', '24 h versus 72 h input-window experiment', 'Upstream gauge feasibility study and research protocol (draft)', 'Onset-timing analysis', 'Historical-replay dashboard', 'Stage-only hybrid Transformer-LSTM trained and evaluated (did not beat the baselines)'];
   $('#statusCols').innerHTML = `<div><h3 style="margin-bottom:.3rem"><span class="chip done">Implemented and evidenced</span></h3><ul class="plain">${done.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div><div><h3 style="margin-bottom:.3rem"><span class="chip prop">Not done (no result yet)</span></h3><ul class="plain">${D.demo.not_implemented.map(d => `<li>${esc(d)}</li>`).join('')}</ul><p class="meta">Awaiting the research guide: the upstream-input protocol (15 decisions).</p></div>`;
   $('#timeline').innerHTML = D.roadmap.map(p => { const done = p.deliverables.filter(d => d.done).length, n = p.deliverables.length, cur = p.status === 'Current';
     return `<div class="phase ${cur ? 'current' : 'proposed'}"><span class="chip ${cur ? 'done' : 'prop'}">${cur ? 'Current: this evaluation' : 'Proposed'}</span><h3>${esc(p.name)}</h3><div class="theme">${esc(p.theme)}</div>
@@ -436,7 +467,7 @@ function renderRest() {
   $('#notImpl').innerHTML = D.demo.not_implemented.map(x => `<li>${esc(x)}</li>`).join('');
   $('#limCards').innerHTML = D.limitations.map(l => `<div class="card"><h3>${esc(l.t)}</h3><p>${esc(l.d)}</p><div class="meta">Evidence: ${link(l.e)}</div></div>`).join('');
   $('#nextCards').innerHTML = D.next_steps.map(n => `<div class="card"><h3>${esc(n.phase)}</h3><ul class="plain">${n.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
-  $('#whyBefore').innerHTML = `A hybrid trained on the same stage-only inputs would face the same information limit the baselines already show: no model has forecast half of a rise before it began, and simple methods match the neural networks. Establishing strong, leakage-safe baselines first means a later hybrid result can be judged fairly; the upstream-input study tests whether the missing information (where the rain fell, what rose upstream) is the real constraint. If it is, the hybrid's job becomes using that information well, which is a sharper research question than a larger model on the same inputs. The central claim may therefore be reframed with the research guide's agreement.`;
+  $('#whyBefore').innerHTML = `The stage-only hybrid is consistent with the information limit the baselines already showed: trained on the same inputs it did not beat ridge or the GRU, no model has forecast half of a rise before it began, and simple methods match the neural networks. Strong, leakage-safe baselines let that negative result be judged fairly; the upstream-input study tests whether the missing information (where the rain fell, what rose upstream) is the real constraint. If it is, the hybrid's job becomes using that information well, which is a sharper research question than a larger model on the same inputs (now tested and not helpful). The central claim may therefore be reframed with the research guide's agreement.`;
   const fr = Object.entries(D.facts).map(([k, v]) => [`<code>${esc(k)}</code>`, esc(typeof v.value === 'number' ? v.value.toLocaleString() : String(v.value)), esc(v.source), esc(v.how)]);
   $('#factTable').innerHTML = table(['Fact', 'Value', 'Source', 'How derived'], fr, [0, 2, 3]);
   $('#srcTable').innerHTML = table(['File', 'SHA-256'], Object.entries(D.sources).map(([k, v]) => [esc(k), `<code>${v}</code>`]), [0, 1]);
@@ -466,6 +497,11 @@ function initChrome() {
 function redraw() { renderModels(); renderFindings(); renderRest(); }
 renderStatic(); initModels(); initChrome(); redraw();
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(redraw, 150); });
+
+// ---------------------------------------------------------------- back-to-top link
+(function () { const top = document.getElementById('toTop');
+  addEventListener('scroll', () => top.classList.toggle('show', document.documentElement.scrollTop > 900), {passive:true});
+  top.addEventListener('click', () => scrollTo(0, 0)); })();
 </script>
 </body>
 </html>

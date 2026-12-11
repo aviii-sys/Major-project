@@ -267,6 +267,23 @@ def main() -> None:
                "pred_ridge_3h": [None if not np.isfinite(v) else round(float(v), 3) for v in ex.pred_ridge_H_3h_ft], "pred_persistence_3h": [None if not np.isfinite(v) else round(float(v), 3) for v in ex.pred_persistence_3h_ft],
                "source": "reports/phase1d/oof_predictions.csv.gz (forecast issued at the row time for 3 h later)"}
 
+    # hybrid H1 (E23): trained and evaluated; numbers read from its saved tables
+    h1d = rj("reports/hybrid_h1/decision.json")
+    fact("h1.setting", h1d["setting_selected_on_validation"], "reports/hybrid_h1/decision.json", "setting chosen on validation loss only")
+    fact("h1.h1a_met", bool(h1d["H1a_primary_claim_met"]), "reports/hybrid_h1/decision.json", "pre-registered accuracy criterion")
+    fact("h1.h1b_any", bool(h1d["H1b_any"]), "reports/hybrid_h1/decision.json", "pre-registered 30-minute-lead criterion")
+    h1r = rd("reports/hybrid_h1/tables/H1_1_pooled_rmse.csv")
+    h1f = h1r[h1r.subset == "flood_windows_10ft"].set_index(["model", "horizon"]).rmse_ft
+    for key, model in (("hybrid", "hybrid (3 seeds)"), ("ridge", "ridge H"), ("gru", "GRU 24 h (3 seeds, Phase 1E)")):
+        for hz in ("1h", "3h"):
+            fact(f"h1.rmse_{key}_{hz}", round(float(h1f[(model, hz)]), 3), "reports/hybrid_h1/tables/H1_1_pooled_rmse.csv", f"flood windows (>=10 ft), {hz}, RMSE ft")
+    h1a = rd("reports/hybrid_h1/tables/H1_3_decision_rule_H1a.csv")
+    r1 = h1a[(h1a.comparator == "ridge H") & (h1a.horizon == "1h")].iloc[0]
+    fact("h1.pct_vs_ridge_1h", round(float(r1.pct_of_comparator), 1), "reports/hybrid_h1/tables/H1_3_decision_rule_H1a.csv", "hybrid minus ridge, % of ridge, flood windows 1 h")
+    h1b = rd("reports/hybrid_h1/tables/H1_7_H1b_lead30_vs_best_baseline.csv")
+    fact("h1.h1b_cells_ahead", int((h1b.hybrid_minus_best_lead30 > 0).sum()), "reports/hybrid_h1/tables/H1_7_H1b_lead30_vs_best_baseline.csv", "definition x horizon cells where hybrid reaches more events >=30 min ahead than the best baseline")
+    fact("h1.h1b_cells", int(len(h1b)), "reports/hybrid_h1/tables/H1_7_H1b_lead30_vs_best_baseline.csv", "definition x horizon cells")
+
     # event strip (all 20 events at or above 10 ft in the catalogue)
     m10 = mapping[mapping.definition == "experimental_stage_10ft"]
     strip = rows(m10[["event_start", "peak_ft", "status", "fold", "storm_cluster"]])
@@ -302,6 +319,9 @@ def main() -> None:
         {"id": "m9", "title": "Historical-replay dashboard", "internal": "E19", "task": "Complete", "evidence_strength": "Engineering; every curve and metric traceable to saved predictions",
          "text": "Offline viewer of the saved out-of-fold forecasts for 18 events: observed versus predicted stage, four horizons, issue versus target time, peak levels, error metrics, data-quality information. A retrospective replay, not a live system.",
          "evidence": [exists("dashboard/replay/index.html"), exists("dashboard/replay/README.md")]},
+        {"id": "m10", "title": "Hybrid Transformer-LSTM (stage-only inputs) trained and evaluated", "internal": "E22 (H0), E23 (H1)", "task": "Complete; criteria not met", "evidence_strength": "Exploratory cross-validation, 3 seeds, pre-registered decision rules",
+         "text": f"Transformer on 24 h plus LSTM on the last 6 h, setting {F('h1.setting')} chosen on validation only. Flood-window RMSE at 1 h: hybrid {F('h1.rmse_hybrid_1h')} ft, ridge {F('h1.rmse_ridge_1h')} ft, GRU {F('h1.rmse_gru_1h')} ft (hybrid {F('h1.pct_vs_ridge_1h')}% worse than ridge); at 3 h: {F('h1.rmse_hybrid_3h')}, {F('h1.rmse_ridge_3h')}, {F('h1.rmse_gru_3h')} ft. It reached more events at least 30 minutes ahead than the best baseline in {F('h1.h1b_cells_ahead')} of {F('h1.h1b_cells')} definition-horizon cells. Neither pre-registered criterion was met, so no further stage-only tuning: the limit is the inputs, not the architecture.",
+         "evidence": [exists("docs/HYBRID_H1_PROTOCOL.md"), exists("reports/HYBRID_H1_REPORT.md")]},
     ]
     roadmap = [
         {"id": "ev1", "name": "First evaluation", "status": "Current", "theme": "Problem, data, evaluation framework and baseline evidence",
@@ -310,15 +330,15 @@ def main() -> None:
                           {"t": "Classical baselines", "done": True, "e": "reports/PHASE1B_REPORT.md"}, {"t": "LSTM, GRU and Transformer baselines", "done": True, "e": "reports/PHASE1C_REPORT.md"},
                           {"t": "Chronological cross-validation and model comparison", "done": True, "e": "reports/PHASE1D_REPORT.md"}, {"t": "24 h versus 72 h input-window experiment (reviewed, approved)", "done": True, "e": "reports/PHASE1E_REPORT.md"},
                           {"t": "Upstream gauge feasibility and onset-timing analysis", "done": True, "e": "reports/PHASE1E_ONSET_TIMING.md"}, {"t": "Upstream-input research protocol (draft for the guide)", "done": True, "e": "docs/UPSTREAM_INPUT_PROTOCOL.md"},
-                          {"t": "Historical-replay dashboard", "done": True, "e": "dashboard/replay/index.html"}, {"t": "Faculty evaluation dashboard (this page) and presentation pack", "done": True, "e": "docs/FACULTY_EVALUATION_PREP.md"}],
-         "completed": "All items listed as deliverables exist on disk with their evidence files.", "remaining": "The research guide has not yet reviewed the upstream-input protocol; no hybrid model, warning logic or live component exists.",
+                          {"t": "Historical-replay dashboard", "done": True, "e": "dashboard/replay/index.html"}, {"t": "Stage-only hybrid Transformer-LSTM trained and evaluated (criteria not met)", "done": True, "e": "reports/HYBRID_H1_REPORT.md"}, {"t": "Faculty evaluation dashboard (this page) and presentation pack", "done": True, "e": "docs/FACULTY_EVALUATION_PREP.md"}],
+         "completed": "All items listed as deliverables exist on disk with their evidence files.", "remaining": "The research guide has not yet reviewed the upstream-input protocol; the stage-only hybrid did not beat the baselines; no warning logic or live component exists.",
          "demo": "This dashboard, then the replay dashboard on the 2025-07-05 flood, then the model-comparison and onset-timing evidence."},
-        {"id": "ev2", "name": "Second evaluation", "status": "Proposed", "theme": "Test whether extra information helps, then build and test the hybrid",
-         "objectives": ["Run the upstream-input comparison (A to D) if the guide approves the protocol", "Specify and implement the hybrid Transformer-LSTM and compare it with every baseline under the same folds", "Optionally run a bounded Transformer-instability diagnostic"],
+        {"id": "ev2", "name": "Second evaluation", "status": "Proposed", "theme": "Test whether extra information helps, then test the hybrid with that information",
+         "objectives": ["Run the upstream-input comparison (A to D) if the guide approves the protocol", "If upstream inputs help, train the hybrid with them (H2) and compare it with every baseline under the same folds", "Optionally run a bounded Transformer-instability diagnostic"],
          "deliverables": [{"t": "Guide decisions on the " + str(FACTS["up.guide_questions"]["value"]) + " protocol questions", "done": False, "e": None}, {"t": "Validated upstream data (full-record gauge stage; hourly radar rainfall validated against gauges)", "done": False, "e": None},
-                          {"t": "Upstream-input experiment report (configurations A to D, same folds, pre-registered rule)", "done": False, "e": None}, {"t": "Hybrid Transformer-LSTM implementation, tests and cross-validated comparison", "done": False, "e": None},
+                          {"t": "Upstream-input experiment report (configurations A to D, same folds, pre-registered rule)", "done": False, "e": None}, {"t": "Hybrid with upstream inputs (H2): cross-validated comparison, only if the upstream inputs help", "done": False, "e": None},
                           {"t": "Updated dashboard with the new results", "done": False, "e": None}],
-         "completed": "Prerequisites: the protocol draft, the baselines and the evaluation framework; the hybrid model code, its protocol and unit tests exist, but no hybrid has been trained to a result.", "remaining": "Everything listed; none of it has started.",
+         "completed": "Prerequisites: the protocol draft, the baselines, the evaluation framework and the stage-only hybrid (trained; did not beat the baselines).", "remaining": "Everything listed; none of it has started.",
          "demo": "Planned: A-to-D comparison per flood class, hybrid against baselines with intervals, failure analysis."},
         {"id": "ev3", "name": "Third evaluation", "status": "Proposed", "theme": "Early-warning evaluation, robustness and final report",
          "objectives": ["Evaluate event detection and lead time with a false-alarm constraint (research prototype, not operational)", "Test robustness to missing data and report failure cases", "Complete the final report and an integrated replay demonstration"],
@@ -338,7 +358,7 @@ def main() -> None:
     ]
     next_steps = [
         {"phase": "Before the second evaluation (needs the research guide)", "items": ["Review the upstream-input protocol and answer its " + str(F('up.guide_questions')) + " questions (reframing the central claim; gauge set; rainfall source; decision margins)", "Confirm faculty expectations for the three evaluations (deadlines, deliverable format, whether a working hybrid is expected at the second evaluation)"]},
-        {"phase": "Proposed for the second evaluation", "items": ["Upstream-input experiments A to D under the same folds and metrics, reported separately for upstream-led and local floods", "Hybrid Transformer-LSTM: Transformer branch (long window) plus LSTM branch (short window), fusion, four horizon heads; compared with GRU, LSTM, ridge, damped trend, XGBoost", "Bounded Transformer diagnostic only if approved"]},
+        {"phase": "Proposed for the second evaluation", "items": ["Upstream-input experiments A to D under the same folds and metrics, reported separately for upstream-led and local floods", "Hybrid Transformer-LSTM with upstream inputs (H2), only if those inputs help; the stage-only hybrid is done and did not beat the baselines", "Bounded Transformer diagnostic only if approved"]},
         {"phase": "Proposed for the third evaluation", "items": ["Detection head with a false-alarm cap and lead-time evaluation (research prototype)", "Robustness to missing data; failure analysis; final report; integrated replay demonstration"]},
     ]
     demo = {"replay": "../replay/index.html", "screenshots": [exists(f"dashboard/replay/screenshots/{n}") for n in ("01_event_replay_overview.png", "03_issue_time_view.png", "04_missing_observations_and_unavailable_forecasts.png")],
@@ -348,10 +368,10 @@ def main() -> None:
                 {"t": "Automated tests", "d": f"{F('eng.tests_passed')} tests passed, {F('eng.tests_failed')} failed at build time ({F('eng.loc_tests'):,} lines)", "cmd": ".venv/bin/python -m pytest -q"},
                 {"t": "Pre-registered protocols and experiment registry", "d": f"{F('eng.protocols')} protocols, {F('eng.registry_entries')} registry entries with status and deviations", "cmd": "open experiments/REGISTRY.md"},
                 {"t": "Historical-replay dashboard", "d": "saved out-of-fold forecasts, 18 events, offline", "cmd": "open dashboard/replay/index.html"}],
-            "not_implemented": ["Hybrid Transformer-LSTM results (model code and unit tests exist; training stopped before any result)", "Upstream-input experiments", "Probability / detection head and warning categories", "Real-time data ingestion, live forecasting or alerting", "Discharge forecasting"]}
+            "not_implemented": ["A hybrid that beats the baselines (the stage-only hybrid was trained and did not), hybrid with upstream inputs (H2)", "Upstream-input experiments", "Probability / detection head and warning categories", "Real-time data ingestion, live forecasting or alerting", "Discharge forecasting"]}
     doc = {"meta": {"title": "Hybrid Transformer-LSTM for Real-Time Flash-Flood Forecasting and Early Warning: first evaluation progress review",
                     "station": "USGS 08167500, Guadalupe River near Spring Branch, Texas (NWS id SRGT2)", "horizons": HZ, "built": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
-                    "notice": "Research progress dashboard built from the project's saved result tables. All experimental results are exploratory (retrospective, test period already inspected). No trained hybrid result exists yet (the model code is written and unit-tested; a first training run was stopped). The academic roadmap is a proposal pending faculty confirmation."},
+                    "notice": "Research progress dashboard built from the project's saved result tables. All experimental results are exploratory (retrospective, test period already inspected). The stage-only hybrid Transformer-LSTM has been trained and evaluated and did not beat the baselines (pre-registered criteria not met). The academic roadmap is a proposal pending faculty confirmation."},
            "facts": FACTS, "model_cv": model_cv, "single_split": single, "paired_cv": paired_cv, "paired_1c": paired_1c, "detection": detection, "window": window, "onset": onset,
            "example": example, "strip": strip, "upstream": upstream_rows, "milestones": milestones, "roadmap": roadmap, "limitations": limitations, "next_steps": next_steps, "demo": demo,
            "tests": tests, "sources": SOURCES}

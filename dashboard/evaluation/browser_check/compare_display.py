@@ -147,7 +147,7 @@ def main(dump_path: str) -> int:
     ok("milestone upstream", "6 are upstream-led (5 storms), 6 local-or-downstream-led and 6 ambiguous" in txt["Upstream gauge feasibility and research protocol"] and f"{up.min():g} to {up.max():g} h" in txt["Upstream gauge feasibility and research protocol"])
     ok("milestone onset", f"{lag50:g} h" in txt["Onset-timing analysis"])
     tl = {t["name"]: t for t in D["timeline"]}
-    ok("roadmap counts", (tl["First evaluation"]["done"], tl["First evaluation"]["todo"]) == (10, 0) and (tl["Second evaluation"]["done"], tl["Third evaluation"]["done"]) == (0, 0) and "10 of 10" in tl["First evaluation"]["note"] and "0 of 5" in tl["Second evaluation"]["note"] and "0 of 4" in tl["Third evaluation"]["note"], str(tl))
+    ok("roadmap counts", (tl["First evaluation"]["done"], tl["First evaluation"]["todo"]) == (11, 0) and (tl["Second evaluation"]["done"], tl["Third evaluation"]["done"]) == (0, 0) and "11 of 11" in tl["First evaluation"]["note"] and "0 of 5" in tl["Second evaluation"]["note"] and "0 of 4" in tl["Third evaluation"]["note"], str(tl))
     ok("roadmap labels", tl["First evaluation"]["chip"].startswith("Current") and tl["Second evaluation"]["chip"] == "Proposed" and tl["Third evaluation"]["chip"] == "Proposed")
     era = re.search(r"\| 2015-05-24 [^|]*\| ([0-9.]+) \| [0-9.]+ \| ([0-9.]+) \|", Path("reports/gauge_rainfall/README.md").read_text())
     pct = round(100 * float(era.group(2)) / float(era.group(1)), 1)
